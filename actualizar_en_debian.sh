@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Script receptor de actualizaciones en la VM Debian (Proxmox)
+# Analiza qué componentes cambiaron, aplica la actualización sin perder
+# documentos generados (/output) y reinicia el servicio systemd.
+# ==============================================================================
+set -euo pipefail
+
+APP_DIR="/opt/automatizador-docs"
+SERVICE_NAME="automatizador-docs"
+STAGING_DIR="${1:-}"
+
+if [ -z "${STAGING_DIR}" ] || [ ! -d "${STAGING_DIR}" ]; then
+  echo "[ERROR] Debe indicar el directorio temporal de staging."
+  exit 1
+fi
+
+echo "------------------------------------------------------------"
+echo " Aplicando actualización en ${APP_DIR}..."
+echo "------------------------------------------------------------"
+
+# Si el sistema aún no está instalado en /opt/automatizador-docs, ejecutar instalación completa
+if [ ! -d "${APP_DIR}/venv" ] || [ ! -f "/etc/systemd/system/${SERVICE_NAME}.service" ]; then
+  echo "[INFO] Primera instalación detectada en la VM. Ejecutando instalador completo..."
+  chmod +x "${STAGING_DIR}/install_debian.sh"
+  bash "${STAGING_DIR}/install_debian.sh"
+  rm -rf "${STAGING_DIR}"
+  exit 0
+fi
+
+# Verificar si requirements.txt cambió para actualizar pip solo si es necesario
+REQ_CHANGED=0
+if [ -f "${STAGING_DIR}/requirements.txt" ]; then
+  if [ ! -f "${APP_DIR}/requirements.txt" ]; then
+    REQ_CHANGED=1
+  else
+    OLD_HASH=$(sha256sum "${APP_DIR}/requirements.txt" | awk '{print $1}')
+    NEW_HASH=$(sha256sum "${STAGING_DIR}/requirements.txt" | awk '{print $1}')
+    if [ "${OLD_HASH}" != "${NEW_HASH}" ]; then
+      REQ_CHANGED=1
+    fi
+  fi
+fi
+
+# Copiar los archivos nuevos/modificados desde staging respetando /output
+mkdir -p "${APP_DIR}/templates" "${APP_DIR}/output" "${APP_DIR}/static"
+cp -r "${STAGING_DIR}/." "${APP_DIR}/"
+
+chmod +x "${APP_DIR}/install_debian.sh" 2>/dev/null || true
+chmod +x "${APP_DIR}/actualizar_en_debian.sh" 2>/dev/null || true
+
+if [ "${REQ_CHANGED}" -eq 1 ]; then
+  echo "[INFO] Cambios detectados en requirements.txt. Actualizando librerías Python..."
+  "${APP_DIR}/venv/bin/pip" install -r "${APP_DIR}/requirements.txt"
+else
+  echo "[INFO] requirements.txt sin cambios (se omite reinstalación de paquetes)."
+fi
+
+echo "[INFO] Reiniciando servicio ${SERVICE_NAME}..."
+systemctl daemon-reload
+systemctl restart "${SERVICE_NAME}"
+
+sleep 1
+if systemctl is-active --quiet "${SERVICE_NAME}"; then
+  echo "[OK] Servicio ${SERVICE_NAME} activo y corriendo correctamente."
+else
+  echo "[ERROR] El servicio ${SERVICE_NAME} no pudo iniciar. Revise: journalctl -u ${SERVICE_NAME} -n 30"
+  exit 1
+fi
+
+rm -rf "${STAGING_DIR}"
+echo "------------------------------------------------------------"
+echo " ¡Actualización aplicada exitosamente en la VM Debian!"
+echo "------------------------------------------------------------"

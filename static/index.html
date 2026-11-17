@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Hynet IT Solutions - Generador estandarizado de MOPs en Word y PDF." />
+  <title>Hynet | Automatizador de Documentos</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png?v=3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=4" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <img src="img/hynet-logo-blanco.png?v=4" alt="Hynet IT Solutions" class="topbar-logo" width="112" height="52" />
+          <span class="topbar-divider"></span>
+          <span class="topbar-title">Automatizador de documentos</span>
+        </div>
+        <span class="pill-info">Word · PDF</span>
+      </header>
+
+      <main class="content">
+        <!-- PASO 1 -->
+        <section class="panel" id="secCatalogo">
+          <div class="panel-header">
+            <span class="step-badge">PASO 1</span>
+            <div>
+              <h1>Seleccione el modelo de documento</h1>
+              <p class="text-muted">La estructura, portada y línea gráfica del documento permanecen idénticas; solo cambian los campos.</p>
+            </div>
+          </div>
+          <nav id="breadcrumb" class="breadcrumb"></nav>
+          <div id="catalogGrid" class="catalog-grid"></div>
+        </section>
+
+        <!-- PASO 2 -->
+        <div id="workspaceArea" class="workspace-grid hidden">
+          <section class="panel">
+            <div class="panel-header">
+              <span class="step-badge">PASO 2</span>
+              <div>
+                <h2 id="selectedDocTitle">Datos del documento</h2>
+                <p id="selectedDocDesc" class="text-muted">Complete únicamente los campos variables.</p>
+              </div>
+            </div>
+
+            <form id="docForm" novalidate>
+              <div id="dynamicFormFields"></div>
+              <div id="formErrorBox" class="alert alert-error hidden"></div>
+              <div class="form-actions">
+                <button type="button" id="btnResetDefaults" class="btn btn-secondary">↺ Limpiar formulario</button>
+                <button type="submit" id="btnGenerate" class="btn btn-primary btn-lg">Generar Word y PDF</button>
+              </div>
+            </form>
+
+            <div id="downloadPanel" class="download-panel hidden">
+              <div class="download-header">
+                <span class="check-icon">✓</span>
+                <div>
+                  <h3>¡Documento generado!</h3>
+                  <p id="generatedDocName" class="text-muted"></p>
+                </div>
+              </div>
+              <div class="download-buttons">
+                <a id="btnDownloadDocx" href="#" class="btn btn-word" download>Descargar Word (.docx)</a>
+                <a id="btnDownloadPdf" href="#" class="btn btn-pdf" download>Descargar PDF (.pdf)</a>
+              </div>
+              <p id="pdfWarningMsg" class="pdf-warning hidden"></p>
+            </div>
+          </section>
+
+          <!-- Vista previa -->
+          <aside class="panel preview-panel" id="previewCol">
+            <div class="preview-header">
+              <h3>Vista previa en tiempo real</h3>
+              <span class="badge-live">Línea gráfica Hynet</span>
+            </div>
+
+            <div id="previewMop">
+            <div class="doc-preview-cover">
+              <div class="cover-left-line"></div>
+              <div class="cover-kanji">改善</div>
+              <div class="cover-logo"><img src="img/hynet-logo.png?v=3" alt="Hynet" width="120" height="56" /></div>
+              <div class="cover-textbox">
+                <div class="cover-mop-title">MOP</div>
+                <div class="cover-line">Cliente: <span id="prev_CLIENTE">EMPRESA DEMO S.A.</span></div>
+                <div class="cover-line">CASO: <span id="prev_CASO">Upgrade F5</span></div>
+                <div class="cover-line">Actividad: <span id="prev_ACTIVIDAD">Actualización de equipos BIG-IP</span></div>
+                <div class="cover-line">Fecha: <span id="prev_FECHA">27/OCTUBRE/2026</span></div>
+              </div>
+              <div class="cover-footer">Hynet S.A – Moreno 490 Pisos 8° y 9°, Buenos Aires - Tel: (54-11) 5128-1000 - www.grupohynet.com</div>
+            </div>
+
+            <div class="doc-preview-page">
+              <h4 class="doc-h1">INTRODUCCIÓN</h4>
+              <h5 class="doc-h2">PROPÓSITO</h5>
+              <ul class="doc-list"><li id="prev_PROPOSITO"></li></ul>
+              <h5 class="doc-h2">UBICACIÓN</h5>
+              <ul class="doc-list"><li id="prev_UBICACION"></li></ul>
+              <h4 class="doc-h1">1. EQUIPOS Y RECURSOS</h4>
+              <h5 class="doc-h2">EQUIPO REQUERIDO</h5>
+              <ul id="prev_EQUIPOS_LISTA" class="doc-list"></ul>
+              <h5 class="doc-h2">PERMISOS REQUERIDOS</h5>
+              <ul class="doc-list"><li>Acceso al equipo vía consola e interfaz web</li></ul>
+              <h4 class="doc-h1">3. PROCEDIMIENTO</h4>
+              <h5 class="doc-h2">PASO A PASO DEL UPGRADE</h5>
+              <ul class="doc-list"><li>Subir la ISO de la versión de software <b><span id="prev_VERSION">______</span> base</b> en el equipo: <b>System &gt; Software Management</b> &gt; <b>import</b> &gt; ...</li></ul>
+              <div class="page-note">Las secciones fijas (Disclaimer, Planificación, Procedimiento, Validación y Rollback) se mantienen intactas.</div>
+            </div>
+            </div>
+            <div id="previewGeneric" class="hidden"></div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js?v=8"></script>
+</body>
+</html>

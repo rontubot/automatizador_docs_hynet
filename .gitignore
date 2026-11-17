@@ -1,0 +1,11 @@
+# Documentos generados
+output/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Temporales de Office
+~$*

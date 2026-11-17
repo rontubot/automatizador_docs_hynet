@@ -1,0 +1,13 @@
+version: "3.9"
+
+services:
+  automatizador-docs:
+    build: .
+    container_name: hynet-automatizador-docs
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./templates:/app/templates
+      - ./output:/app/output
+      - ./catalog.json:/app/catalog.json
