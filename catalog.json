@@ -94,6 +94,13 @@
                                              "default":  ""
                                          },
                                          {
+                                             "default":  false,
+                                             "label":  "El equipo tiene APM",
+                                             "section":  "Plataforma y opciones",
+                                             "type":  "checkbox",
+                                             "key":  "APM"
+                                         },
+                                         {
                                              "key":  "VERSION_ACTUAL",
                                              "label":  "Versión actual",
                                              "type":  "text",
