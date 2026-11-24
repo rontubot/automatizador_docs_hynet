@@ -149,6 +149,39 @@ def _expand_table_rows_in_parent(parent_elem: ET.Element, table_replacements: Di
             _expand_table_rows_in_parent(child, table_replacements)
 
 
+COND_RE = re.compile(r"\[\[(IF|IFNOT):([A-Za-z0-9_]+)\]\]")
+
+
+def _is_truthy(val: Any) -> bool:
+    if isinstance(val, list):
+        return len(val) > 0
+    return str(val or "").strip().lower() not in ("", "0", "false", "no", "off")
+
+
+def _apply_conditionals(root: ET.Element, data: Dict[str, Any]) -> None:
+    """
+    Párrafos condicionales: si un párrafo contiene [[IF:CLAVE]] se conserva solo cuando
+    data[CLAVE] es verdadero (ej. casilla tildada); con [[IFNOT:CLAVE]] ocurre lo contrario.
+    El marcador se elimina del texto final.
+    """
+    parent_map = {child: parent for parent in root.iter() for child in parent}
+    for p_elem in list(root.iter(f"{{{W_NS}}}p")):
+        t_nodes = p_elem.findall(f".//{{{W_NS}}}t")
+        full = "".join(t.text or "" for t in t_nodes)
+        conds = COND_RE.findall(full)
+        if not conds:
+            continue
+        keep = all(_is_truthy(data.get(key)) == (kind == "IF") for kind, key in conds)
+        if not keep:
+            parent = parent_map.get(p_elem)
+            if parent is not None:
+                parent.remove(p_elem)
+            continue
+        for t in t_nodes:
+            if t.text and "[[" in t.text:
+                t.text = COND_RE.sub("", t.text)
+
+
 def _process_xml_bytes(xml_bytes: bytes, data: Dict[str, Any]) -> bytes:
     """
     Procesa un archivo XML de Word (document.xml, header, footer) reemplazando
@@ -163,6 +196,7 @@ def _process_xml_bytes(xml_bytes: bytes, data: Dict[str, Any]) -> bytes:
             pass
 
     root = ET.fromstring(xml_bytes)
+    _apply_conditionals(root, data)
 
     text_replacements: Dict[str, str] = {}
     list_replacements: Dict[str, List[str]] = {}

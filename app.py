@@ -78,10 +78,20 @@ def generate_document(req: GenerateRequest):
             detail=f"Archivo de plantilla '{doc_def['template_file']}' no encontrado en /templates.",
         )
 
+    def cond_met(cond: str) -> bool:
+        neg = "!=" in cond
+        ckey, _, cval = cond.partition("!=" if neg else "=")
+        cur = str(req.data.get(ckey) or "").strip()
+        if not cval:
+            return bool(cur)
+        return (cur != cval) if neg else (cur == cval)
+
     # Validar campos requeridos y mínimo de equipos en listas (ej. HA = mínimo 2)
     for field in doc_def.get("fields", []):
         key = field["key"]
         val = req.data.get(key)
+        if field.get("show_if") and not cond_met(field["show_if"]):
+            continue  # campo oculto para la opción elegida
         if field.get("type") == "table":
             cols = field.get("columns", [])
             label_keys = {c["key"] for c in cols if c.get("label_col")}
@@ -117,14 +127,56 @@ def generate_document(req: GenerateRequest):
                     status_code=400,
                     detail=f"El campo '{field['label']}' es obligatorio.",
                 )
+        cond = field.get("required_if")
+        if cond and cond_met(cond) and str(val or "").strip() == "":
+            raise HTTPException(status_code=400, detail=f"El campo '{field['label']}' es obligatorio para la opción seleccionada.")
         if field.get("type") not in ("list", "table") and "empty_value" in field:
             if val is None or str(val).strip() == "":
                 req.data[key] = field["empty_value"]
 
-    def fill_name(tpl: str) -> str:
-        return re.sub(r"\{([A-Z_]+)\}", lambda m: str(req.data.get(m.group(1)) or m.group(1)), tpl).strip()
+    def fill_name(tpl: str, values: Dict[str, Any]) -> str:
+        return re.sub(r"\{([A-Z_]+)\}", lambda m: str(values.get(m.group(1)) or m.group(1)), tpl).strip()
 
-    friendly_name = fill_name(doc_def.get("friendly_name_template", "MOP - {CLIENTE} {CASO}"))
+    # Variables derivadas de la plataforma (singular / plural / mayúsculas)
+    plat = str(req.data.get("PLATAFORMA") or "").strip()
+    if plat:
+        req.data["PLATAFORMA_PLURAL"] = PLATAFORMA_PLURAL.get(plat, plat)
+        req.data["PLATAFORMA_MAYUS"] = plat.upper()
+        req.data["PLATAFORMA_MAYUS_PLURAL"] = req.data["PLATAFORMA_PLURAL"].upper()
+
+    # Variantes (ej. HA "1 equipo por ventana" -> genera MOP Ventana 1 y Ventana 2)
+    variants = [{"suffix": "", "set": {}}]
+    vb = doc_def.get("variants_by")
+    if vb:
+        variants = vb.get("options", {}).get(str(req.data.get(vb["field"]) or ""), variants)
+
+    files = []
+    for variant in variants:
+        vdata = dict(req.data)
+        vdata.update(variant.get("set", {}))
+        # "copy": {"DESTINO": "ORIGEN"} -> ej. la Ventana 2 usa VENTANA2_FECHA como VENTANA_FECHA
+        for dst, src in variant.get("copy", {}).items():
+            if str(req.data.get(src) or "").strip():
+                vdata[dst] = req.data[src]
+        files.append(_render_one(doc_def, template_path, vdata, req.generate_pdf,
+                                 fill_name(doc_def.get("friendly_name_template", "MOP - {CLIENTE} {CASO}"), vdata) + variant.get("suffix", "")))
+
+    result = dict(files[0])
+    result["status"] = "ok"
+    result["files"] = files
+    return result
+
+
+PLATAFORMA_PLURAL = {
+    "vCMP Guest": "vCMP Guests",
+    "Tenant": "Tenants",
+    "F5 VE": "F5 VE",
+    "equipo iSeries": "equipos iSeries",
+    "chasis VIPRION": "chasis VIPRION",
+}
+
+
+def _render_one(doc_def: Dict[str, Any], template_path: Path, data: Dict[str, Any], generate_pdf: bool, friendly_name: str) -> Dict[str, Any]:
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     short_id = uuid.uuid4().hex[:6]
     base_name = f"{sanitize_filename(friendly_name)}_{timestamp}_{short_id}"
@@ -136,13 +188,13 @@ def generate_document(req: GenerateRequest):
     pdf_out = OUTPUT_DIR / pdf_filename
 
     try:
-        generate_docx(template_path=template_path, output_docx_path=docx_out, data=req.data)
+        generate_docx(template_path=template_path, output_docx_path=docx_out, data=data)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Error al generar archivo Word: {exc}")
 
     pdf_ready = False
     pdf_error = None
-    if req.generate_pdf:
+    if generate_pdf:
         try:
             convert_docx_to_pdf(docx_path=docx_out, output_pdf_path=pdf_out)
             pdf_ready = pdf_out.exists()
@@ -150,7 +202,6 @@ def generate_document(req: GenerateRequest):
             pdf_error = str(exc)
 
     return {
-        "status": "ok",
         "friendly_name": friendly_name,
         "docx_url": f"/api/download/{docx_filename}",
         "docx_filename": f"{friendly_name}.docx",

@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # Servidor Local de Prueba para Windows (Sin requerir instalar Python ni Node)
 # Expone la misma interfaz web y endpoints (/api/catalog, /api/generate, /api/download)
 # y utiliza el motor XML .NET + Microsoft Word local para exportar a PDF.
@@ -43,6 +43,24 @@ function Invoke-DocxGeneration {
 
         $ns = New-Object System.Xml.XmlNamespaceManager($xml.NameTable)
         $ns.AddNamespace("w", "http://schemas.openxmlformats.org/wordprocessingml/2006/main")
+
+        # 00. Párrafos condicionales: [[IF:CLAVE]] se conserva solo si la casilla está tildada; [[IFNOT:CLAVE]] lo contrario
+        $condRe = '\[\[(IF|IFNOT):([A-Za-z0-9_]+)\]\]'
+        foreach ($p in @($xml.SelectNodes("//w:p", $ns))) {
+            $pText = $p.InnerText
+            $conds = [regex]::Matches($pText, $condRe)
+            if ($conds.Count -eq 0) { continue }
+            $keep = $true
+            foreach ($c in $conds) {
+                $v = [string]$Data.($c.Groups[2].Value)
+                $truthy = -not ([string]::IsNullOrWhiteSpace($v) -or $v.Trim().ToLower() -in @("0", "false", "no", "off"))
+                if ($truthy -ne ($c.Groups[1].Value -eq "IF")) { $keep = $false }
+            }
+            if (-not $keep) { [void]$p.ParentNode.RemoveChild($p); continue }
+            foreach ($tNode in $p.SelectNodes(".//w:t", $ns)) {
+                if ($tNode.InnerText.Contains("[[")) { $tNode.InnerText = [regex]::Replace($tNode.InnerText, $condRe, "") }
+            }
+        }
 
         # 0. Expandir tablas (ej. CONTACTOS): clona la fila <w:tr> por cada registro
         foreach ($prop in $Data.PSObject.Properties) {
@@ -164,6 +182,8 @@ try {
         $req = $context.Request
         $res = $context.Response
         $path = $req.Url.AbsolutePath
+        # Evitar que el navegador use versiones viejas del formulario o del catálogo
+        $res.AddHeader("Cache-Control", "no-store, no-cache, must-revalidate")
 
         try {
             if ($path -eq "/api/catalog" -and $req.HttpMethod -eq "GET") {
@@ -193,24 +213,60 @@ try {
                         $dataCols = @($f.columns | Where-Object { -not $_.label_col } | ForEach-Object { $_.key })
                         if ($dataCols.Count -eq 0) { $dataCols = @($f.columns | ForEach-Object { $_.key }) }
                         $kept = @(@($cur) | Where-Object { $r = $_; $null -ne $r -and @($dataCols | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$r.$_) }).Count -gt 0 })
+                        # Tablas numeradas (ej. pasos): "1. ", "2. ", ...
+                        if ($f.numbered -and $kept.Count -gt 0) {
+                            $firstCol = @($f.columns)[0].key
+                            for ($n = 0; $n -lt $kept.Count; $n++) {
+                                $txt = [regex]::Replace([string]$kept[$n].$firstCol, '^\s*\d+\s*[\.\)\-:]\s*', '')
+                                $kept[$n] | Add-Member -NotePropertyName $firstCol -NotePropertyValue ("{0}. {1}" -f ($n + 1), $txt) -Force
+                            }
+                        }
                         if ($kept.Count -eq 0) { $kept = @([PSCustomObject]@{}) }
                         $payload.data | Add-Member -NotePropertyName $f.key -NotePropertyValue ([object[]]$kept) -Force
                     } elseif ($null -ne $f.empty_value -and [string]::IsNullOrWhiteSpace([string]$cur)) {
                         $payload.data | Add-Member -NotePropertyName $f.key -NotePropertyValue $f.empty_value -Force
                     }
+                    if ($f.required_if -and -not [string]::IsNullOrWhiteSpace([string]$payload.data.($f.required_if)) -and [string]::IsNullOrWhiteSpace([string]$cur)) {
+                        throw "El campo '$($f.label)' es obligatorio para la opción seleccionada."
+                    }
                 }
+
+                # Variables derivadas de la plataforma
+                $plat = [string]$payload.data.PLATAFORMA
+                if (-not [string]::IsNullOrWhiteSpace($plat)) {
+                    $plurals = @{ "vCMP Guest" = "vCMP Guests"; "Tenant" = "Tenants"; "F5 VE" = "F5 VE"; "equipo iSeries" = "equipos iSeries"; "chasis VIPRION" = "chasis VIPRION" }
+                    $plural = if ($plurals.ContainsKey($plat)) { $plurals[$plat] } else { $plat }
+                    $payload.data | Add-Member -NotePropertyName PLATAFORMA_PLURAL -NotePropertyValue $plural -Force
+                    $payload.data | Add-Member -NotePropertyName PLATAFORMA_MAYUS -NotePropertyValue $plat.ToUpper() -Force
+                    $payload.data | Add-Member -NotePropertyName PLATAFORMA_MAYUS_PLURAL -NotePropertyValue $plural.ToUpper() -Force
+                }
+
+                # Variantes (ej. HA "1 equipo por ventana" -> MOP Ventana 1 y Ventana 2)
+                $variants = @([PSCustomObject]@{ suffix = ""; set = [PSCustomObject]@{} })
+                if ($docDef.variants_by) {
+                    $sel = [string]$payload.data.($docDef.variants_by.field)
+                    $opt = $docDef.variants_by.options.$sel
+                    if ($opt) { $variants = @($opt) }
+                }
+
+                $files = @()
                 $nameTpl = if ($docDef.friendly_name_template) { $docDef.friendly_name_template } else { "MOP - {CLIENTE} {CASO}" }
-                $friendly = [regex]::Replace($nameTpl, '\{([A-Z_]+)\}', { param($m) [string]$payload.data.($m.Groups[1].Value) }).Trim()
+                $vi = 0
+                foreach ($variant in $variants) {
+                $vi++
+                $vdata = $payload.data | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+                foreach ($sp in $variant.set.PSObject.Properties) { $vdata | Add-Member -NotePropertyName $sp.Name -NotePropertyValue $sp.Value -Force }
+                $friendly = ([regex]::Replace($nameTpl, '\{([A-Z_]+)\}', { param($m) [string]$vdata.($m.Groups[1].Value) }).Trim()) + [string]$variant.suffix
 
                 $stamp = (Get-Date).ToString("yyyyMMdd_HHmmss")
-                $baseName = (($friendly -replace '[^A-Za-z0-9_\-]', '_') -replace '_+', '_') + "_${stamp}"
+                $baseName = (($friendly -replace '[^A-Za-z0-9_\-]', '_') -replace '_+', '_') + "_${stamp}_$vi"
 
                 $docxFile = "${baseName}.docx"
                 $pdfFile = "${baseName}.pdf"
                 $docxFull = Join-Path $OutputDir $docxFile
                 $pdfFull = Join-Path $OutputDir $pdfFile
 
-                Invoke-DocxGeneration -TemplatePath $tplPath -OutputDocxPath $docxFull -Data $payload.data
+                Invoke-DocxGeneration -TemplatePath $tplPath -OutputDocxPath $docxFull -Data $vdata
 
                 $pdfOk = $false
                 $pdfErr = $null
@@ -221,8 +277,7 @@ try {
                     }
                 }
 
-                $respObj = @{
-                    status = "ok"
+                $files += [ordered]@{
                     friendly_name = $friendly
                     docx_url = "/api/download/$docxFile"
                     docx_filename = "$friendly.docx"
@@ -230,7 +285,21 @@ try {
                     pdf_url = if ($pdfOk) { "/api/download/$pdfFile" } else { $null }
                     pdf_filename = if ($pdfOk) { "$friendly.pdf" } else { $null }
                     pdf_error = $pdfErr
-                } | ConvertTo-Json -Compress
+                }
+                }
+
+                $first = $files[0]
+                $respObj = [ordered]@{
+                    status = "ok"
+                    friendly_name = $first.friendly_name
+                    docx_url = $first.docx_url
+                    docx_filename = $first.docx_filename
+                    pdf_ready = $first.pdf_ready
+                    pdf_url = $first.pdf_url
+                    pdf_filename = $first.pdf_filename
+                    pdf_error = $first.pdf_error
+                    files = $files
+                } | ConvertTo-Json -Compress -Depth 6
 
                 $bytes = [System.Text.Encoding]::UTF8.GetBytes($respObj)
                 $res.ContentType = "application/json; charset=utf-8"

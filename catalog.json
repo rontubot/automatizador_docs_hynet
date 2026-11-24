@@ -48,6 +48,52 @@
                                              "section":  "Portada"
                                          },
                                          {
+                                             "help":  "Con \u00271 equipo por ventana\u0027 se generan 2 MOPs: Ventana 1 (equipo Standby + conmutación) y Ventana 2 (segundo equipo + acciones post-upgrade).",
+                                             "required":  true,
+                                             "key":  "MODO_VENTANA",
+                                             "type":  "select",
+                                             "section":  "Plataforma y opciones",
+                                             "label":  "Modalidad de ventana",
+                                             "options":  [
+                                                             "Mismo clúster en 1 ventana",
+                                                             "1 equipo por ventana"
+                                                         ],
+                                             "default":  "Mismo clúster en 1 ventana"
+                                         },
+                                         {
+                                             "help":  "Adapta la terminología del procedimiento (vCMP Guest, Tenant, F5 VE, iSeries, VIPRION).",
+                                             "required":  true,
+                                             "key":  "PLATAFORMA",
+                                             "type":  "select",
+                                             "section":  "Plataforma y opciones",
+                                             "label":  "Plataforma",
+                                             "options":  [
+                                                             "vCMP Guest",
+                                                             "Tenant",
+                                                             "F5 VE",
+                                                             "equipo iSeries",
+                                                             "chasis VIPRION"
+                                                         ],
+                                             "default":  "Tenant"
+                                         },
+                                         {
+                                             "default":  false,
+                                             "label":  "El upgrade requiere imagen de hotfix",
+                                             "section":  "Plataforma y opciones",
+                                             "type":  "checkbox",
+                                             "key":  "HOTFIX"
+                                         },
+                                         {
+                                             "show_if":  "HOTFIX",
+                                             "placeholder":  "Ej: Hotfix-BIGIP-17.1.1.3.0.76.5-ENG.iso",
+                                             "key":  "HOTFIX_VERSION",
+                                             "type":  "text",
+                                             "section":  "Plataforma y opciones",
+                                             "label":  "Versión / imagen de hotfix",
+                                             "required_if":  "HOTFIX",
+                                             "default":  ""
+                                         },
+                                         {
                                              "key":  "VERSION_ACTUAL",
                                              "label":  "Versión actual",
                                              "type":  "text",
@@ -97,16 +143,110 @@
                                                          ],
                                              "required":  true,
                                              "help":  "Al ser Alta Disponibilidad (HA), se requieren como mínimo 2 equipos. Puedes agregar todos los nodos adicionales que necesites.",
+                                             "section":  "1. Equipos y Recursos",
+                                             "show_if":  "MODO_VENTANA!=1 equipo por ventana"
+                                         },
+                                         {
+                                             "key":  "EQUIPOS_V1",
+                                             "label":  "Equipos de la Ventana 1",
+                                             "type":  "list",
+                                             "min_items":  1,
+                                             "item_placeholder":  "Nombre del equipo (Ej: EQUIPO-DEMO-01)",
+                                             "default":  [
+
+                                                         ],
+                                             "required":  true,
+                                             "show_if":  "MODO_VENTANA=1 equipo por ventana",
+                                             "help":  "Equipos que se actualizarán en esta ventana.",
                                              "section":  "1. Equipos y Recursos"
+                                         },
+                                         {
+                                             "key":  "EQUIPOS_V2",
+                                             "label":  "Equipos de la Ventana 2",
+                                             "type":  "list",
+                                             "min_items":  1,
+                                             "item_placeholder":  "Nombre del equipo (Ej: EQUIPO-DEMO-01)",
+                                             "default":  [
+
+                                                         ],
+                                             "required":  true,
+                                             "show_if":  "MODO_VENTANA=1 equipo por ventana",
+                                             "help":  "Equipos que se actualizarán en esta ventana.",
+                                             "section":  "1. Equipos y Recursos"
+                                         },
+                                         {
+                                             "default":  "",
+                                             "label":  "Ventana de mantenimiento: fecha",
+                                             "section":  "Ventana de mantenimiento",
+                                             "required":  true,
+                                             "type":  "date_custom",
+                                             "key":  "VENTANA_FECHA"
+                                         },
+                                         {
+                                             "default":  "",
+                                             "label":  "Ventana de mantenimiento 2: fecha",
+                                             "section":  "Ventana de mantenimiento",
+                                             "type":  "date_custom",
+                                             "key":  "VENTANA2_FECHA",
+                                             "show_if":  "MODO_VENTANA=1 equipo por ventana",
+                                             "required_if":  "MODO_VENTANA=1 equipo por ventana",
+                                             "help":  "Fecha de la segunda ventana (se usa en el MOP - Ventana 2)."
+                                         },
+                                         {
+                                             "default":  "",
+                                             "label":  "Ventana de mantenimiento: duración",
+                                             "section":  "Ventana de mantenimiento",
+                                             "required":  true,
+                                             "type":  "text",
+                                             "key":  "VENTANA_DURACION",
+                                             "placeholder":  "Ej: 4 horas (22:00 a 02:00)"
                                          }
-                                     ]
+                                     ],
+                          "variants_by":  {
+                                              "field":  "MODO_VENTANA",
+                                              "options":  {
+                                                              "Mismo clúster en 1 ventana":  [
+                                                                                                 {
+                                                                                                     "suffix":  "",
+                                                                                                     "set":  {
+                                                                                                                 "SHOW_CONMUT":  "SI",
+                                                                                                                 "SHOW_ALL":  "SI",
+                                                                                                                 "SHOW_POST":  "SI"
+                                                                                                             }
+                                                                                                 }
+                                                                                             ],
+                                                              "1 equipo por ventana":  [
+                                                                                           {
+                                                                                               "suffix":  " - Ventana 1",
+                                                                                               "set":  {
+                                                                                                           "SHOW_CONMUT":  "SI",
+                                                                                                           "IS_V1":  "SI"
+                                                                                                       },
+                                                                                               "copy":  {
+                                                                                                            "EQUIPOS_LISTA":  "EQUIPOS_V1"
+                                                                                                        }
+                                                                                           },
+                                                                                           {
+                                                                                               "suffix":  " - Ventana 2",
+                                                                                               "copy":  {
+                                                                                                            "VENTANA_FECHA":  "VENTANA2_FECHA",
+                                                                                                            "EQUIPOS_LISTA":  "EQUIPOS_V2"
+                                                                                                        },
+                                                                                               "set":  {
+                                                                                                           "SHOW_POST":  "SI",
+                                                                                                           "IS_V2":  "SI"
+                                                                                                       }
+                                                                                           }
+                                                                                       ]
+                                                          }
+                                          }
                       },
                       {
                           "id":  "mop_upgrade_vcmp",
                           "name":  "MOP - Upgrade BIG-IP F5 (Standalone)",
                           "group":  "MOP",
                           "category":  "F5 BIG-IP / Networking",
-                          "description":  "Procedimiento de actualización de software en instancias vCMP Guest de BIG-IP F5 Standalone. Mantiene el diseño corporativo Hynet intacto.",
+                          "description":  "Actualización de software de un equipo BIG-IP F5 standalone (vCMP Guest, Tenant, F5 VE, iSeries o VIPRION). Opciones para APM y hotfix. Mantiene el diseño corporativo Hynet intacto.",
                           "template_file":  "mop_upgrade_vcmp.docx",
                           "output_prefix":  "MOP_UPGRADE_VCMP",
                           "active":  true,
@@ -149,6 +289,59 @@
                                              "section":  "Portada"
                                          },
                                          {
+                                             "key":  "MODO_VENTANA",
+                                             "label":  "Modalidad de ventana",
+                                             "type":  "select",
+                                             "options":  [
+                                                             "Todos en 1 ventana",
+                                                             "Equipos en 2 ventanas"
+                                                         ],
+                                             "default":  "Todos en 1 ventana",
+                                             "required":  true,
+                                             "section":  "Plataforma y opciones",
+                                             "help":  "Con \u0027Equipos en 2 ventanas\u0027 se generan 2 MOPs y se pregunta qué equipos van en cada ventana."
+                                         },
+                                         {
+                                             "help":  "Adapta la terminología del procedimiento (vCMP Guest, Tenant, F5 VE, iSeries, VIPRION).",
+                                             "required":  true,
+                                             "key":  "PLATAFORMA",
+                                             "type":  "select",
+                                             "section":  "Plataforma y opciones",
+                                             "label":  "Plataforma",
+                                             "options":  [
+                                                             "vCMP Guest",
+                                                             "Tenant",
+                                                             "F5 VE",
+                                                             "equipo iSeries",
+                                                             "chasis VIPRION"
+                                                         ],
+                                             "default":  "vCMP Guest"
+                                         },
+                                         {
+                                             "default":  false,
+                                             "label":  "El upgrade requiere imagen de hotfix",
+                                             "section":  "Plataforma y opciones",
+                                             "type":  "checkbox",
+                                             "key":  "HOTFIX"
+                                         },
+                                         {
+                                             "show_if":  "HOTFIX",
+                                             "placeholder":  "Ej: Hotfix-BIGIP-17.1.1.3.0.76.5-ENG.iso",
+                                             "key":  "HOTFIX_VERSION",
+                                             "type":  "text",
+                                             "section":  "Plataforma y opciones",
+                                             "label":  "Versión / imagen de hotfix",
+                                             "required_if":  "HOTFIX",
+                                             "default":  ""
+                                         },
+                                         {
+                                             "default":  false,
+                                             "label":  "El equipo tiene APM",
+                                             "section":  "Plataforma y opciones",
+                                             "type":  "checkbox",
+                                             "key":  "APM"
+                                         },
+                                         {
                                              "key":  "VERSION_ACTUAL",
                                              "label":  "Versión actual",
                                              "type":  "text",
@@ -173,8 +366,8 @@
                                              "label":  "Propósito",
                                              "type":  "textarea",
                                              "placeholder":  "",
-                                             "template":  "El propósito de este MOP es hacer una actualización de la versión {VERSION_ACTUAL} a la versión {VERSION_DESTINO}.",
-                                             "default":  "El propósito de este MOP es hacer una actualización de la versión {VERSION_ACTUAL} a la versión {VERSION_DESTINO}.",
+                                             "template":  "El propósito de este MOP es detallar el procedimiento de actualización del software del {PLATAFORMA} de la versión {VERSION_ACTUAL} a la versión {VERSION_DESTINO}.",
+                                             "default":  "El propósito de este MOP es detallar el procedimiento de actualización del software del {PLATAFORMA} de la versión {VERSION_ACTUAL} a la versión {VERSION_DESTINO}.",
                                              "required":  true,
                                              "section":  "Introducción"
                                          },
@@ -189,162 +382,680 @@
                                          },
                                          {
                                              "key":  "EQUIPOS_LISTA",
-                                             "label":  "Equipos requeridos (vCMP Guests)",
+                                             "label":  "Equipos requeridos",
                                              "type":  "list",
                                              "min_items":  1,
-                                             "item_placeholder":  "Nombre del vCMP Guest (Ej: GUEST-DEMO-01)",
+                                             "item_placeholder":  "Nombre del equipo (Ej: EQUIPO-DEMO-01)",
                                              "default":  [
 
                                                          ],
                                              "required":  true,
-                                             "help":  "Agrega todos los vCMP Guests que se actualizarán.",
+                                             "help":  "Agrega todos los equipos que se actualizarán.",
+                                             "section":  "1. Equipos y Recursos",
+                                             "show_if":  "MODO_VENTANA!=Equipos en 2 ventanas"
+                                         },
+                                         {
+                                             "key":  "EQUIPOS_V1",
+                                             "label":  "Equipos de la Ventana 1",
+                                             "type":  "list",
+                                             "min_items":  1,
+                                             "item_placeholder":  "Nombre del equipo (Ej: EQUIPO-DEMO-01)",
+                                             "default":  [
+
+                                                         ],
+                                             "required":  true,
+                                             "show_if":  "MODO_VENTANA=Equipos en 2 ventanas",
+                                             "help":  "Equipos que se actualizarán en esta ventana.",
                                              "section":  "1. Equipos y Recursos"
+                                         },
+                                         {
+                                             "key":  "EQUIPOS_V2",
+                                             "label":  "Equipos de la Ventana 2",
+                                             "type":  "list",
+                                             "min_items":  1,
+                                             "item_placeholder":  "Nombre del equipo (Ej: EQUIPO-DEMO-01)",
+                                             "default":  [
+
+                                                         ],
+                                             "required":  true,
+                                             "show_if":  "MODO_VENTANA=Equipos en 2 ventanas",
+                                             "help":  "Equipos que se actualizarán en esta ventana.",
+                                             "section":  "1. Equipos y Recursos"
+                                         },
+                                         {
+                                             "default":  "",
+                                             "label":  "Ventana de mantenimiento: fecha",
+                                             "section":  "Ventana de mantenimiento",
+                                             "required":  true,
+                                             "type":  "date_custom",
+                                             "key":  "VENTANA_FECHA"
+                                         },
+                                         {
+                                             "default":  "",
+                                             "label":  "Ventana de mantenimiento 2: fecha",
+                                             "section":  "Ventana de mantenimiento",
+                                             "type":  "date_custom",
+                                             "key":  "VENTANA2_FECHA",
+                                             "show_if":  "MODO_VENTANA=Equipos en 2 ventanas",
+                                             "required_if":  "MODO_VENTANA=Equipos en 2 ventanas",
+                                             "help":  "Fecha de la segunda ventana (se usa en el MOP - Ventana 2)."
+                                         },
+                                         {
+                                             "default":  "",
+                                             "label":  "Ventana de mantenimiento: duración",
+                                             "section":  "Ventana de mantenimiento",
+                                             "required":  true,
+                                             "type":  "text",
+                                             "key":  "VENTANA_DURACION",
+                                             "placeholder":  "Ej: 4 horas (22:00 a 02:00)"
+                                         }
+                                     ],
+                          "variants_by":  {
+                                              "field":  "MODO_VENTANA",
+                                              "options":  {
+                                                              "Todos en 1 ventana":  [
+                                                                                         {
+                                                                                             "suffix":  "",
+                                                                                             "set":  {
+
+                                                                                                     }
+                                                                                         }
+                                                                                     ],
+                                                              "Equipos en 2 ventanas":  [
+                                                                                            {
+                                                                                                "suffix":  " - Ventana 1",
+                                                                                                "set":  {
+
+                                                                                                        },
+                                                                                                "copy":  {
+                                                                                                             "EQUIPOS_LISTA":  "EQUIPOS_V1"
+                                                                                                         }
+                                                                                            },
+                                                                                            {
+                                                                                                "suffix":  " - Ventana 2",
+                                                                                                "set":  {
+
+                                                                                                        },
+                                                                                                "copy":  {
+                                                                                                             "VENTANA_FECHA":  "VENTANA2_FECHA",
+                                                                                                             "EQUIPOS_LISTA":  "EQUIPOS_V2"
+                                                                                                         }
+                                                                                            }
+                                                                                        ]
+                                                          }
+                                          }
+                      },
+                      {
+                          "id":  "handover_soporte",
+                          "group":  "Handover",
+                          "name":  "Handover - Implementación a Soporte",
+                          "category":  "Handover / Soporte",
+                          "description":  "Traspaso de un proyecto de Implementación a Soporte: ficha del proyecto, contactos, accesos, ruta de soporte, responsabilidades, estado y arquitectura. Mantiene el diseño original intacto.",
+                          "template_file":  "handover_soporte.docx",
+                          "output_prefix":  "HANDOVER",
+                          "friendly_name_template":  "{FABRICANTE}-{CLIENTE} - Handover - Implementación a Soporte",
+                          "active":  true,
+                          "fields":  [
+                                         {
+                                             "key":  "FABRICANTE",
+                                             "label":  "Fabricante / proveedor",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: F5, Fortinet, Microsoft",
+                                             "default":  "",
+                                             "required":  true,
+                                             "section":  "01 | Ficha del proyecto"
+                                         },
+                                         {
+                                             "key":  "CLIENTE",
+                                             "label":  "Cliente",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: EMPRESA DEMO S.A.",
+                                             "default":  "",
+                                             "required":  true,
+                                             "section":  "01 | Ficha del proyecto"
+                                         },
+                                         {
+                                             "key":  "TENANT",
+                                             "label":  "Tenant / cuenta",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: empresa-demo",
+                                             "default":  "",
+                                             "required":  true,
+                                             "section":  "01 | Ficha del proyecto"
+                                         },
+                                         {
+                                             "key":  "TENANT_URL",
+                                             "label":  "URL del tenant",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: https://empresa-demo.ejemplo.com",
+                                             "default":  "",
+                                             "required":  false,
+                                             "empty_value":  "-",
+                                             "section":  "01 | Ficha del proyecto"
+                                         },
+                                         {
+                                             "key":  "TERCERO_IMPLEMENTADOR",
+                                             "label":  "Tercero implementador (opcional)",
+                                             "type":  "text",
+                                             "placeholder":  "Dejar vacío si no aplica",
+                                             "default":  "",
+                                             "required":  false,
+                                             "empty_value":  "N/A",
+                                             "section":  "01 | Ficha del proyecto"
+                                         },
+                                         {
+                                             "key":  "METODO_ACCESO",
+                                             "label":  "Método de acceso (opcional)",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: VPN + SSO / consola web",
+                                             "default":  "",
+                                             "required":  false,
+                                             "empty_value":  "N/A",
+                                             "section":  "01 | Ficha del proyecto"
+                                         },
+                                         {
+                                             "key":  "CONTACTOS",
+                                             "label":  "Contactos clave",
+                                             "type":  "table",
+                                             "add_label":  "+ Agregar contacto",
+                                             "help":  "Las filas que solo tengan el tipo (sin otros datos) se eliminan del documento.",
+                                             "section":  "01 | Contactos clave",
+                                             "columns":  [
+                                                             {
+                                                                 "key":  "TIPO",
+                                                                 "label":  "Tipo / organización",
+                                                                 "label_col":  true
+                                                             },
+                                                             {
+                                                                 "key":  "ROL",
+                                                                 "label":  "Rol"
+                                                             },
+                                                             {
+                                                                 "key":  "NOMBRE",
+                                                                 "label":  "Nombre"
+                                                             },
+                                                             {
+                                                                 "key":  "CORREO",
+                                                                 "label":  "Correo"
+                                                             },
+                                                             {
+                                                                 "key":  "NOTAS",
+                                                                 "label":  "Alcance / notas"
+                                                             }
+                                                         ],
+                                             "default":  [
+                                                             {
+                                                                 "TIPO":  "Hynet",
+                                                                 "_hints":  {
+                                                                                "ROL":  "AM / Preventa / Implementación / Soporte",
+                                                                                "NOTAS":  "Alcance, ownership o escalamiento"
+                                                                            }
+                                                             },
+                                                             {
+                                                                 "TIPO":  "Cliente",
+                                                                 "_hints":  {
+                                                                                "ROL":  "Líder / POC técnico"
+                                                                            }
+                                                             },
+                                                             {
+                                                                 "TIPO":  "Fabricante",
+                                                                 "_hints":  {
+                                                                                "ROL":  "AM / CSM / POC técnico"
+                                                                            }
+                                                             },
+                                                             {
+                                                                 "TIPO":  "Tercero (opcional)",
+                                                                 "_hints":  {
+                                                                                "ROL":  "Implementador"
+                                                                            }
+                                                             }
+                                                         ]
+                                         },
+                                         {
+                                             "key":  "PORTALES",
+                                             "label":  "Portales y recursos disponibles",
+                                             "type":  "table",
+                                             "add_label":  "+ Agregar recurso",
+                                             "help":  "Las filas sin datos se eliminan del documento.",
+                                             "section":  "02 | Accesos, portales y canales",
+                                             "columns":  [
+                                                             {
+                                                                 "key":  "RECURSO",
+                                                                 "label":  "Recurso",
+                                                                 "label_col":  true
+                                                             },
+                                                             {
+                                                                 "key":  "URL",
+                                                                 "label":  "URL / contacto"
+                                                             },
+                                                             {
+                                                                 "key":  "ESTADO",
+                                                                 "label":  "Estado de acceso"
+                                                             },
+                                                             {
+                                                                 "key":  "NOTAS",
+                                                                 "label":  "Provisión / notas"
+                                                             }
+                                                         ],
+                                             "default":  [
+                                                             {
+                                                                 "RECURSO":  "Portal de Partner (opcional)"
+                                                             },
+                                                             {
+                                                                 "RECURSO":  "Soporte (portal y/o correo)",
+                                                                 "_hints":  {
+                                                                                "NOTAS":  "Canal recomendado / notas"
+                                                                            }
+                                                             },
+                                                             {
+                                                                 "RECURSO":  "Portal de documentación"
+                                                             }
+                                                         ]
+                                         },
+                                         {
+                                             "key":  "ACCESOS_HYNET",
+                                             "label":  "Accesos de Hynet",
+                                             "type":  "table",
+                                             "add_label":  "+ Agregar acceso",
+                                             "help":  "Las filas sin datos se eliminan del documento.",
+                                             "section":  "02 | Accesos, portales y canales",
+                                             "columns":  [
+                                                             {
+                                                                 "key":  "RECURSO",
+                                                                 "label":  "Recurso / canal",
+                                                                 "label_col":  true
+                                                             },
+                                                             {
+                                                                 "key":  "PERSONA",
+                                                                 "label":  "Persona"
+                                                             },
+                                                             {
+                                                                 "key":  "CORREO",
+                                                                 "label":  "Correo"
+                                                             },
+                                                             {
+                                                                 "key":  "ACCESO",
+                                                                 "label":  "Acceso / rol"
+                                                             },
+                                                             {
+                                                                 "key":  "NOTAS",
+                                                                 "label":  "Owner / licencias / notas"
+                                                             }
+                                                         ],
+                                             "default":  [
+                                                             {
+                                                                 "RECURSO":  "Tenant"
+                                                             },
+                                                             {
+                                                                 "RECURSO":  "Canal de colaboración (opcional)",
+                                                                 "_hints":  {
+                                                                                "NOTAS":  "Plataforma / workspace / canal · Licencias · Owner"
+                                                                            }
+                                                             }
+                                                         ]
+                                         },
+                                         {
+                                             "key":  "CANAL_RECOMENDADO",
+                                             "label":  "Canal recomendado",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: Portal de soporte del fabricante",
+                                             "default":  "",
+                                             "required":  false,
+                                             "empty_value":  "-",
+                                             "section":  "03 | Ruta de soporte y responsabilidades"
+                                         },
+                                         {
+                                             "key":  "TENANT_INFORMAR",
+                                             "label":  "Tenant / cuenta a informar",
+                                             "type":  "text",
+                                             "placeholder":  "",
+                                             "default":  "{TENANT}",
+                                             "required":  false,
+                                             "empty_value":  "-",
+                                             "section":  "03 | Ruta de soporte y responsabilidades"
+                                         },
+                                         {
+                                             "key":  "ESCALAMIENTO",
+                                             "label":  "Escalamiento",
+                                             "type":  "text",
+                                             "placeholder":  "Rol / nombre de la matriz de contactos",
+                                             "default":  "",
+                                             "required":  false,
+                                             "empty_value":  "-",
+                                             "section":  "03 | Ruta de soporte y responsabilidades"
+                                         },
+                                         {
+                                             "key":  "PORTAL_SOPORTE",
+                                             "label":  "Portal de Soporte (opcional)",
+                                             "type":  "text",
+                                             "placeholder":  "Dejar vacío si no aplica",
+                                             "default":  "",
+                                             "required":  false,
+                                             "empty_value":  "N/A",
+                                             "section":  "03 | Ruta de soporte y responsabilidades"
+                                         },
+                                         {
+                                             "key":  "COMPONENTES",
+                                             "label":  "Componentes o tipos de incidente relevantes",
+                                             "type":  "table",
+                                             "add_label":  "+ Agregar componente",
+                                             "section":  "03 | Ruta de soporte y responsabilidades",
+                                             "columns":  [
+                                                             {
+                                                                 "key":  "COMPONENTE",
+                                                                 "label":  "Componente / área"
+                                                             },
+                                                             {
+                                                                 "key":  "TIPO",
+                                                                 "label":  "Tipo de incidente / alcance"
+                                                             },
+                                                             {
+                                                                 "key":  "OBS",
+                                                                 "label":  "Observaciones / owner"
+                                                             }
+                                                         ],
+                                             "default":  [
+                                                             {
+
+                                                             },
+                                                             {
+
+                                                             }
+                                                         ]
+                                         },
+                                         {
+                                             "key":  "RESPONSABILIDADES",
+                                             "label":  "Distribución de responsabilidades",
+                                             "type":  "table",
+                                             "add_label":  "+ Agregar tipo de solicitud",
+                                             "section":  "03 | Ruta de soporte y responsabilidades",
+                                             "columns":  [
+                                                             {
+                                                                 "key":  "TIPO",
+                                                                 "label":  "Tipo de solicitud",
+                                                                 "label_col":  true
+                                                             },
+                                                             {
+                                                                 "key":  "RESPONSABLE",
+                                                                 "label":  "Responsable / canal"
+                                                             },
+                                                             {
+                                                                 "key":  "OBS",
+                                                                 "label":  "Observaciones"
+                                                             }
+                                                         ],
+                                             "default":  [
+                                                             {
+                                                                 "TIPO":  "Incidentes y tareas de break/fix"
+                                                             },
+                                                             {
+                                                                 "TIPO":  "Nuevas implementaciones"
+                                                             },
+                                                             {
+                                                                 "TIPO":  "Cambios o ampliaciones"
+                                                             }
+                                                         ]
+                                         },
+                                         {
+                                             "key":  "ESTADO_IMPL",
+                                             "label":  "Estado de implementación",
+                                             "type":  "table",
+                                             "add_label":  "+ Agregar componente / fase",
+                                             "section":  "04 | Estado, arquitectura y operación",
+                                             "columns":  [
+                                                             {
+                                                                 "key":  "COMPONENTE",
+                                                                 "label":  "Componente / fase"
+                                                             },
+                                                             {
+                                                                 "key":  "ESTADO",
+                                                                 "label":  "Estado"
+                                                             },
+                                                             {
+                                                                 "key":  "ALCANCE",
+                                                                 "label":  "Alcance / modalidad operativa"
+                                                             }
+                                                         ],
+                                             "default":  [
+                                                             {
+
+                                                             },
+                                                             {
+
+                                                             }
+                                                         ]
+                                         },
+                                         {
+                                             "key":  "MAPA_SOLUCION",
+                                             "label":  "Mapa de solución y pendientes",
+                                             "type":  "table",
+                                             "add_label":  "+ Agregar elemento",
+                                             "section":  "04 | Estado, arquitectura y operación",
+                                             "columns":  [
+                                                             {
+                                                                 "key":  "CATEGORIA",
+                                                                 "label":  "Categoría",
+                                                                 "label_col":  true
+                                                             },
+                                                             {
+                                                                 "key":  "COMPONENTE",
+                                                                 "label":  "Componente / elemento"
+                                                             },
+                                                             {
+                                                                 "key":  "ESTADO",
+                                                                 "label":  "Estado / descripción"
+                                                             },
+                                                             {
+                                                                 "key":  "UBICACION",
+                                                                 "label":  "Ubicación / referencia / owner"
+                                                             }
+                                                         ],
+                                             "default":  [
+                                                             {
+                                                                 "CATEGORIA":  "Arquitectura / flujo"
+                                                             },
+                                                             {
+                                                                 "CATEGORIA":  "Servicios / módulos"
+                                                             },
+                                                             {
+                                                                 "CATEGORIA":  "Configuraciones / archivos"
+                                                             },
+                                                             {
+                                                                 "CATEGORIA":  "Pendientes conocidos",
+                                                                 "_hints":  {
+                                                                                "ESTADO":  "Estado / próximo paso"
+                                                                            }
+                                                             }
+                                                         ]
+                                         },
+                                         {
+                                             "key":  "LIC_TOTAL",
+                                             "label":  "Licencias: total",
+                                             "type":  "text",
+                                             "placeholder":  "Dejar vacío si no aplica",
+                                             "default":  "",
+                                             "required":  false,
+                                             "empty_value":  "N/A",
+                                             "section":  "04 | Licenciamiento (opcional)"
+                                         },
+                                         {
+                                             "key":  "LIC_EN_USO",
+                                             "label":  "Licencias: en uso",
+                                             "type":  "text",
+                                             "placeholder":  "",
+                                             "default":  "",
+                                             "required":  false,
+                                             "empty_value":  "N/A",
+                                             "section":  "04 | Licenciamiento (opcional)"
+                                         },
+                                         {
+                                             "key":  "LIC_DISPONIBLES",
+                                             "label":  "Licencias: disponibles",
+                                             "type":  "text",
+                                             "placeholder":  "",
+                                             "default":  "",
+                                             "required":  false,
+                                             "empty_value":  "N/A",
+                                             "section":  "04 | Licenciamiento (opcional)"
+                                         },
+                                         {
+                                             "key":  "LIC_LIMITES",
+                                             "label":  "Límites o restricciones",
+                                             "type":  "text",
+                                             "placeholder":  "",
+                                             "default":  "",
+                                             "required":  false,
+                                             "empty_value":  "N/A",
+                                             "section":  "04 | Licenciamiento (opcional)"
                                          }
                                      ]
                       },
-{
-  "id": "handover_soporte",
-  "group": "Handover",
-  "name": "Handover - Implementación a Soporte",
-  "category": "Handover / Soporte",
-  "description": "Traspaso de un proyecto de Implementación a Soporte: ficha del proyecto, contactos, accesos, ruta de soporte, responsabilidades, estado y arquitectura. Mantiene el diseño original intacto.",
-  "template_file": "handover_soporte.docx",
-  "output_prefix": "HANDOVER",
-  "friendly_name_template": "{FABRICANTE}-{CLIENTE} - Handover - Implementación a Soporte",
-  "active": true,
-  "fields": [
-    { "key": "FABRICANTE", "label": "Fabricante / proveedor", "type": "text", "placeholder": "Ej: F5, Fortinet, Microsoft", "default": "", "required": true, "section": "01 | Ficha del proyecto" },
-    { "key": "CLIENTE", "label": "Cliente", "type": "text", "placeholder": "Ej: EMPRESA DEMO S.A.", "default": "", "required": true, "section": "01 | Ficha del proyecto" },
-    { "key": "TENANT", "label": "Tenant / cuenta", "type": "text", "placeholder": "Ej: empresa-demo", "default": "", "required": true, "section": "01 | Ficha del proyecto" },
-    { "key": "TENANT_URL", "label": "URL del tenant", "type": "text", "placeholder": "Ej: https://empresa-demo.ejemplo.com", "default": "", "required": false, "empty_value": "-", "section": "01 | Ficha del proyecto" },
-    { "key": "TERCERO_IMPLEMENTADOR", "label": "Tercero implementador (opcional)", "type": "text", "placeholder": "Dejar vacío si no aplica", "default": "", "required": false, "empty_value": "N/A", "section": "01 | Ficha del proyecto" },
-    { "key": "METODO_ACCESO", "label": "Método de acceso (opcional)", "type": "text", "placeholder": "Ej: VPN + SSO / consola web", "default": "", "required": false, "empty_value": "N/A", "section": "01 | Ficha del proyecto" },
-    { "key": "CONTACTOS", "label": "Contactos clave", "type": "table", "add_label": "+ Agregar contacto", "help": "Las filas que solo tengan el tipo (sin otros datos) se eliminan del documento.", "section": "01 | Contactos clave",
-      "columns": [
-        { "key": "TIPO", "label": "Tipo / organización", "label_col": true },
-        { "key": "ROL", "label": "Rol" },
-        { "key": "NOMBRE", "label": "Nombre" },
-        { "key": "CORREO", "label": "Correo" },
-        { "key": "NOTAS", "label": "Alcance / notas" }
-      ],
-      "default": [
-        { "TIPO": "Hynet", "_hints": { "ROL": "AM / Preventa / Implementación / Soporte", "NOTAS": "Alcance, ownership o escalamiento" } },
-        { "TIPO": "Cliente", "_hints": { "ROL": "Líder / POC técnico" } },
-        { "TIPO": "Fabricante", "_hints": { "ROL": "AM / CSM / POC técnico" } },
-        { "TIPO": "Tercero (opcional)", "_hints": { "ROL": "Implementador" } }
-      ] },
-    { "key": "PORTALES", "label": "Portales y recursos disponibles", "type": "table", "add_label": "+ Agregar recurso", "help": "Las filas sin datos se eliminan del documento.", "section": "02 | Accesos, portales y canales",
-      "columns": [
-        { "key": "RECURSO", "label": "Recurso", "label_col": true },
-        { "key": "URL", "label": "URL / contacto" },
-        { "key": "ESTADO", "label": "Estado de acceso" },
-        { "key": "NOTAS", "label": "Provisión / notas" }
-      ],
-      "default": [
-        { "RECURSO": "Portal de Partner (opcional)" },
-        { "RECURSO": "Soporte (portal y/o correo)", "_hints": { "NOTAS": "Canal recomendado / notas" } },
-        { "RECURSO": "Portal de documentación" }
-      ] },
-    { "key": "ACCESOS_HYNET", "label": "Accesos de Hynet", "type": "table", "add_label": "+ Agregar acceso", "help": "Las filas sin datos se eliminan del documento.", "section": "02 | Accesos, portales y canales",
-      "columns": [
-        { "key": "RECURSO", "label": "Recurso / canal", "label_col": true },
-        { "key": "PERSONA", "label": "Persona" },
-        { "key": "CORREO", "label": "Correo" },
-        { "key": "ACCESO", "label": "Acceso / rol" },
-        { "key": "NOTAS", "label": "Owner / licencias / notas" }
-      ],
-      "default": [
-        { "RECURSO": "Tenant" },
-        { "RECURSO": "Canal de colaboración (opcional)", "_hints": { "NOTAS": "Plataforma / workspace / canal · Licencias · Owner" } }
-      ] },
-    { "key": "CANAL_RECOMENDADO", "label": "Canal recomendado", "type": "text", "placeholder": "Ej: Portal de soporte del fabricante", "default": "", "required": false, "empty_value": "-", "section": "03 | Ruta de soporte y responsabilidades" },
-    { "key": "TENANT_INFORMAR", "label": "Tenant / cuenta a informar", "type": "text", "placeholder": "", "default": "{TENANT}", "required": false, "empty_value": "-", "section": "03 | Ruta de soporte y responsabilidades" },
-    { "key": "ESCALAMIENTO", "label": "Escalamiento", "type": "text", "placeholder": "Rol / nombre de la matriz de contactos", "default": "", "required": false, "empty_value": "-", "section": "03 | Ruta de soporte y responsabilidades" },
-    { "key": "PORTAL_SOPORTE", "label": "Portal de Soporte (opcional)", "type": "text", "placeholder": "Dejar vacío si no aplica", "default": "", "required": false, "empty_value": "N/A", "section": "03 | Ruta de soporte y responsabilidades" },
-    { "key": "COMPONENTES", "label": "Componentes o tipos de incidente relevantes", "type": "table", "add_label": "+ Agregar componente", "section": "03 | Ruta de soporte y responsabilidades",
-      "columns": [
-        { "key": "COMPONENTE", "label": "Componente / área" },
-        { "key": "TIPO", "label": "Tipo de incidente / alcance" },
-        { "key": "OBS", "label": "Observaciones / owner" }
-      ],
-      "default": [ {}, {} ] },
-    { "key": "RESPONSABILIDADES", "label": "Distribución de responsabilidades", "type": "table", "add_label": "+ Agregar tipo de solicitud", "section": "03 | Ruta de soporte y responsabilidades",
-      "columns": [
-        { "key": "TIPO", "label": "Tipo de solicitud", "label_col": true },
-        { "key": "RESPONSABLE", "label": "Responsable / canal" },
-        { "key": "OBS", "label": "Observaciones" }
-      ],
-      "default": [
-        { "TIPO": "Incidentes y tareas de break/fix" },
-        { "TIPO": "Nuevas implementaciones" },
-        { "TIPO": "Cambios o ampliaciones" }
-      ] },
-    { "key": "ESTADO_IMPL", "label": "Estado de implementación", "type": "table", "add_label": "+ Agregar componente / fase", "section": "04 | Estado, arquitectura y operación",
-      "columns": [
-        { "key": "COMPONENTE", "label": "Componente / fase" },
-        { "key": "ESTADO", "label": "Estado" },
-        { "key": "ALCANCE", "label": "Alcance / modalidad operativa" }
-      ],
-      "default": [ {}, {} ] },
-    { "key": "MAPA_SOLUCION", "label": "Mapa de solución y pendientes", "type": "table", "add_label": "+ Agregar elemento", "section": "04 | Estado, arquitectura y operación",
-      "columns": [
-        { "key": "CATEGORIA", "label": "Categoría", "label_col": true },
-        { "key": "COMPONENTE", "label": "Componente / elemento" },
-        { "key": "ESTADO", "label": "Estado / descripción" },
-        { "key": "UBICACION", "label": "Ubicación / referencia / owner" }
-      ],
-      "default": [
-        { "CATEGORIA": "Arquitectura / flujo" },
-        { "CATEGORIA": "Servicios / módulos" },
-        { "CATEGORIA": "Configuraciones / archivos" },
-        { "CATEGORIA": "Pendientes conocidos", "_hints": { "ESTADO": "Estado / próximo paso" } }
-      ] },
-    { "key": "LIC_TOTAL", "label": "Licencias: total", "type": "text", "placeholder": "Dejar vacío si no aplica", "default": "", "required": false, "empty_value": "N/A", "section": "04 | Licenciamiento (opcional)" },
-    { "key": "LIC_EN_USO", "label": "Licencias: en uso", "type": "text", "placeholder": "", "default": "", "required": false, "empty_value": "N/A", "section": "04 | Licenciamiento (opcional)" },
-    { "key": "LIC_DISPONIBLES", "label": "Licencias: disponibles", "type": "text", "placeholder": "", "default": "", "required": false, "empty_value": "N/A", "section": "04 | Licenciamiento (opcional)" },
-    { "key": "LIC_LIMITES", "label": "Límites o restricciones", "type": "text", "placeholder": "", "default": "", "required": false, "empty_value": "N/A", "section": "04 | Licenciamiento (opcional)" }
-  ]
-},
-{
-  "id": "ficha_proveedor",
-  "group": "FichaProveedor",
-  "name": "Ficha de proveedor",
-  "category": "Proveedores / Uso interno",
-  "description": "Documento interno con los datos del fabricante / proveedor: dominio de cuenta, portales y recursos, ruta de soporte, cómo abrir un caso y contactos relevantes. Mantiene el diseño del Handover.",
-  "template_file": "ficha_proveedor.docx",
-  "output_prefix": "FICHA_PROVEEDOR",
-  "friendly_name_template": "{FABRICANTE} - Ficha de proveedor",
-  "active": true,
-  "fields": [
-    { "key": "FABRICANTE", "label": "Fabricante / proveedor (título del documento)", "type": "text", "placeholder": "Ej: F5, Fortinet, Microsoft", "default": "", "required": true, "section": "01 | Ficha del proveedor" },
-    { "key": "DOMINIO", "label": "Dominio creación de cuenta", "type": "select", "options": ["grupohynet.com", "hynet.com.ar"], "default": "grupohynet.com", "required": true, "section": "01 | Ficha del proveedor" },
-    { "key": "PORTALES", "label": "Portales y recursos disponibles", "type": "table", "add_label": "+ Agregar recurso", "help": "Las filas sin datos se eliminan del documento.", "section": "02 | Accesos, portales y canales",
-      "columns": [
-        { "key": "RECURSO", "label": "Recurso", "label_col": true },
-        { "key": "URL", "label": "URL / contacto" },
-        { "key": "ESTADO", "label": "Estado de acceso" },
-        { "key": "NOTAS", "label": "Provisión / notas" }
-      ],
-      "default": [
-        { "RECURSO": "Portal de Partner (opcional)" },
-        { "RECURSO": "Soporte (portal y/o correo)", "_hints": { "NOTAS": "Canal recomendado / notas" } },
-        { "RECURSO": "Portal de documentación" }
-      ] },
-    { "key": "CANAL_RECOMENDADO", "label": "Canal recomendado", "type": "text", "placeholder": "Ej: Portal de soporte del fabricante", "default": "", "required": false, "empty_value": "-", "section": "03 | Ruta de soporte y responsabilidades" },
-    { "key": "ESCALAMIENTO", "label": "Escalamiento", "type": "text", "placeholder": "Rol / nombre / correo de escalamiento", "default": "", "required": false, "empty_value": "-", "section": "03 | Ruta de soporte y responsabilidades" },
-    { "key": "PASOS_CASO", "label": "Descripción / tutorial: cómo abrir un caso", "type": "table", "numbered": true, "add_label": "+ Agregar paso", "help": "Un paso por fila; se numeran automáticamente (1., 2., 3., ...). Las filas vacías se eliminan del documento.", "section": "04 | Apertura de casos y contactos",
-      "columns": [ { "key": "PASO", "label": "Paso / descripción" } ],
-      "default": [
-        { "_hints": { "PASO": "Paso 1: Ej. ingresar al portal de soporte con la cuenta de Hynet" } }
-      ] },
-    { "key": "CONTACTOS", "label": "Contactos relevantes", "type": "table", "add_label": "+ Agregar contacto", "help": "Las filas sin datos se eliminan del documento.", "section": "04 | Apertura de casos y contactos",
-      "columns": [
-        { "key": "NOMBRE", "label": "Nombre" },
-        { "key": "CORREO", "label": "Correo" },
-        { "key": "TELEFONO", "label": "Teléfono" }
-      ],
-      "default": [ {}, {} ] }
-  ]
-}
-]
+                      {
+                          "id":  "ficha_proveedor",
+                          "group":  "FichaProveedor",
+                          "name":  "Ficha de proveedor",
+                          "category":  "Proveedores / Uso interno",
+                          "description":  "Documento interno con los datos del fabricante / proveedor: dominio de cuenta, portales y recursos, ruta de soporte, cómo abrir un caso y contactos relevantes. Mantiene el diseño del Handover.",
+                          "template_file":  "ficha_proveedor.docx",
+                          "output_prefix":  "FICHA_PROVEEDOR",
+                          "friendly_name_template":  "{FABRICANTE} - Ficha de proveedor",
+                          "active":  true,
+                          "fields":  [
+                                         {
+                                             "key":  "FABRICANTE",
+                                             "label":  "Fabricante / proveedor (título del documento)",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: F5, Fortinet, Microsoft",
+                                             "default":  "",
+                                             "required":  true,
+                                             "section":  "01 | Ficha del proveedor"
+                                         },
+                                         {
+                                             "key":  "DOMINIO",
+                                             "label":  "Dominio creación de cuenta",
+                                             "type":  "select",
+                                             "options":  [
+                                                             "grupohynet.com",
+                                                             "hynet.com.ar"
+                                                         ],
+                                             "default":  "grupohynet.com",
+                                             "required":  true,
+                                             "section":  "01 | Ficha del proveedor"
+                                         },
+                                         {
+                                             "key":  "PORTALES",
+                                             "label":  "Portales y recursos disponibles",
+                                             "type":  "table",
+                                             "add_label":  "+ Agregar recurso",
+                                             "help":  "Las filas sin datos se eliminan del documento.",
+                                             "section":  "02 | Accesos, portales y canales",
+                                             "columns":  [
+                                                             {
+                                                                 "key":  "RECURSO",
+                                                                 "label":  "Recurso",
+                                                                 "label_col":  true
+                                                             },
+                                                             {
+                                                                 "key":  "URL",
+                                                                 "label":  "URL / contacto"
+                                                             },
+                                                             {
+                                                                 "key":  "ESTADO",
+                                                                 "label":  "Estado de acceso"
+                                                             },
+                                                             {
+                                                                 "key":  "NOTAS",
+                                                                 "label":  "Provisión / notas"
+                                                             }
+                                                         ],
+                                             "default":  [
+                                                             {
+                                                                 "RECURSO":  "Portal de Partner (opcional)"
+                                                             },
+                                                             {
+                                                                 "RECURSO":  "Soporte (portal y/o correo)",
+                                                                 "_hints":  {
+                                                                                "NOTAS":  "Canal recomendado / notas"
+                                                                            }
+                                                             },
+                                                             {
+                                                                 "RECURSO":  "Portal de documentación"
+                                                             }
+                                                         ]
+                                         },
+                                         {
+                                             "key":  "CANAL_RECOMENDADO",
+                                             "label":  "Canal recomendado",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: Portal de soporte del fabricante",
+                                             "default":  "",
+                                             "required":  false,
+                                             "empty_value":  "-",
+                                             "section":  "03 | Ruta de soporte y responsabilidades"
+                                         },
+                                         {
+                                             "key":  "ESCALAMIENTO",
+                                             "label":  "Escalamiento",
+                                             "type":  "text",
+                                             "placeholder":  "Rol / nombre / correo de escalamiento",
+                                             "default":  "",
+                                             "required":  false,
+                                             "empty_value":  "-",
+                                             "section":  "03 | Ruta de soporte y responsabilidades"
+                                         },
+                                         {
+                                             "key":  "PASOS_CASO",
+                                             "label":  "Descripción / tutorial: cómo abrir un caso",
+                                             "type":  "table",
+                                             "numbered":  true,
+                                             "add_label":  "+ Agregar paso",
+                                             "help":  "Un paso por fila; se numeran automáticamente (1., 2., 3., ...). Las filas vacías se eliminan del documento.",
+                                             "section":  "04 | Apertura de casos y contactos",
+                                             "columns":  [
+                                                             {
+                                                                 "key":  "PASO",
+                                                                 "label":  "Paso / descripción"
+                                                             }
+                                                         ],
+                                             "default":  [
+                                                             {
+                                                                 "_hints":  {
+                                                                                "PASO":  "Paso 1: Ej. ingresar al portal de soporte con la cuenta de Hynet"
+                                                                            }
+                                                             }
+                                                         ]
+                                         },
+                                         {
+                                             "key":  "CONTACTOS",
+                                             "label":  "Contactos relevantes",
+                                             "type":  "table",
+                                             "add_label":  "+ Agregar contacto",
+                                             "help":  "Las filas sin datos se eliminan del documento.",
+                                             "section":  "04 | Apertura de casos y contactos",
+                                             "columns":  [
+                                                             {
+                                                                 "key":  "NOMBRE",
+                                                                 "label":  "Nombre"
+                                                             },
+                                                             {
+                                                                 "key":  "CORREO",
+                                                                 "label":  "Correo"
+                                                             },
+                                                             {
+                                                                 "key":  "TELEFONO",
+                                                                 "label":  "Teléfono"
+                                                             }
+                                                         ],
+                                             "default":  [
+                                                             {
+
+                                                             },
+                                                             {
+
+                                                             }
+                                                         ]
+                                         }
+                                     ]
+                      }
+                  ]
 }

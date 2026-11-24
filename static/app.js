@@ -61,7 +61,7 @@ function renderCatalogCards() {
   grid.innerHTML = "";
   renderBreadcrumb();
 
-  const groups = [];
+  const groups = GROUP_ORDER.map((name) => ({ name, docs: [] }));
   catalogData.documents.forEach((doc) => {
     const g = doc.group || "Otros";
     let entry = groups.find((x) => x.name === g);
@@ -70,19 +70,22 @@ function renderCatalogCards() {
   });
 
   if (!currentGroup) {
-    // Nivel 1: tipos de documento (Upgrade | Handover)
+    // Nivel 1: módulos (MOP | HLD | LLD | Ficha de proveedor | Handover)
     groups.forEach((group) => {
       const info = GROUP_INFO[group.name] || { label: group.name, desc: "" };
+      const empty = group.docs.length === 0;
       const card = document.createElement("div");
-      card.className = "doc-option-card group-card";
+      card.className = `doc-option-card group-card${empty ? " group-card-empty" : ""}`;
       card.innerHTML = `
-        <div class="doc-option-top"><span class="doc-category-tag">${group.docs.length} modelo${group.docs.length === 1 ? "" : "s"}</span></div>
+        <div class="doc-option-top"><span class="doc-category-tag">${empty ? "Próximamente" : `${group.docs.length} modelo${group.docs.length === 1 ? "" : "s"}`}</span></div>
         <div class="doc-option-title">${escapeHtml(info.label)}</div>
-        <div class="doc-option-desc">${escapeHtml(info.desc)}</div>`;
-      card.addEventListener("click", () => {
-        currentGroup = group.name;
-        renderCatalogCards();
-      });
+        <div class="doc-option-desc">${escapeHtml(empty ? "" : info.desc)}</div>`;
+      if (!empty) {
+        card.addEventListener("click", () => {
+          currentGroup = group.name;
+          renderCatalogCards();
+        });
+      }
       grid.appendChild(card);
     });
     return;
@@ -142,8 +145,11 @@ function clearSelection() {
 }
 
 let currentGroup = null;
+const GROUP_ORDER = ["MOP", "HLD", "LLD", "FichaProveedor", "Handover"];
 const GROUP_INFO = {
-  MOP: { label: "Upgrade", desc: "MOPs de actualización de software (BIG-IP F5 HA, vCMP Guest, ...)." },
+  MOP: { label: "MOP", desc: "MOPs de actualización de software BIG-IP F5 (Standalone, Alta Disponibilidad HA)." },
+  HLD: { label: "HLD", desc: "" },
+  LLD: { label: "LLD", desc: "" },
   Handover: { label: "Handover", desc: "Traspaso de proyectos de Implementación a Soporte." },
   FichaProveedor: { label: "Ficha de proveedor", desc: "Documento interno con portales, soporte y métodos de contacto de cada fabricante / proveedor." }
 };
@@ -256,6 +262,7 @@ function renderFormForDocument(docDef, useDefaults = true) {
 
     const group = document.createElement("div");
     group.className = "form-group";
+    if (field.show_if) group.dataset.showIf = field.show_if;
 
     const label = document.createElement("label");
     label.setAttribute("for", `field_${field.key}`);
@@ -347,6 +354,19 @@ function renderFormForDocument(docDef, useDefaults = true) {
         updateLivePreview();
       });
       group.appendChild(addRowBtn);
+    } else if (field.type === "checkbox") {
+      label.remove();
+      const row = document.createElement("label");
+      row.className = "checkbox-row";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.id = `field_${field.key}`;
+      cb.name = field.key;
+      cb.checked = field.default === true;
+      cb.addEventListener("change", () => { applyShowIf(); updateLivePreview(); });
+      row.appendChild(cb);
+      row.appendChild(document.createTextNode(field.label));
+      group.appendChild(row);
     } else if (field.type === "select") {
       const select = document.createElement("select");
       select.className = "form-control";
@@ -359,7 +379,7 @@ function renderFormForDocument(docDef, useDefaults = true) {
         select.appendChild(o);
       });
       select.value = initialVal || field.default || (field.options || [""])[0];
-      select.addEventListener("change", updateLivePreview);
+      select.addEventListener("change", () => { applyShowIf(); updateLivePreview(); });
       group.appendChild(select);
     } else {
       const input = document.createElement("input");
@@ -392,7 +412,26 @@ function renderFormForDocument(docDef, useDefaults = true) {
 
   document.getElementById("previewMop").classList.toggle("hidden", !isMopDoc(docDef));
   document.getElementById("previewGeneric").classList.toggle("hidden", isMopDoc(docDef));
+  applyShowIf();
   updateLivePreview();
+}
+
+// Muestra/oculta campos que dependen de una casilla (ej. versión de hotfix)
+function applyShowIf() {
+  document.querySelectorAll("#dynamicFormFields [data-show-if]").forEach((g) => {
+    g.classList.toggle("hidden", !condMet(g.dataset.showIf));
+  });
+}
+
+// Condición "CAMPO" (casilla marcada) o "CAMPO=valor" (select con ese valor)
+function condMet(cond) {
+  if (!cond) return false;
+  const neg = cond.includes("!=");
+  const [key, val] = cond.split(neg ? "!=" : "=");
+  const el = document.getElementById(`field_${key}`);
+  if (!el) return false;
+  if (val !== undefined) return neg ? el.value !== val : el.value === val;
+  return el.type === "checkbox" ? el.checked : !!el.value;
 }
 
 function renderDynamicListField(fieldKey) {
@@ -461,6 +500,9 @@ function collectFormData() {
     } else if (field.type === "list") {
       const state = listValuesState[field.key];
       data[field.key] = state ? state.items.map((x) => x.trim()).filter(Boolean) : [];
+    } else if (field.type === "checkbox") {
+      const el = document.getElementById(`field_${field.key}`);
+      data[field.key] = el && el.checked ? "SI" : "";
     } else if (field.type === "date_custom") {
       const el = document.getElementById(`field_${field.key}`);
       data[field.key] = el && el.value ? formatDateSpanish(isoToDate(el.value)) : "";
@@ -629,6 +671,7 @@ async function onGenerateSubmit(e) {
 
   // Validaciones en el cliente
   for (const field of currentDoc.fields) {
+    if (field.show_if && !condMet(field.show_if)) continue; // campo oculto: no se valida
     if (field.type === "list") {
       const minItems = Number(field.min_items || 2);
       const validItems = data[field.key] || [];
@@ -638,6 +681,9 @@ async function onGenerateSubmit(e) {
       }
     } else if (field.required && !data[field.key]) {
       showError(`Por favor complete el campo obligatorio: "${field.label}".`);
+      return;
+    } else if (field.required_if && condMet(field.required_if) && !data[field.key]) {
+      showError(`Por favor complete el campo: "${field.label}".`);
       return;
     }
   }
@@ -688,6 +734,22 @@ async function onGenerateSubmit(e) {
         : "El archivo Word (.docx) está listo. La conversión a PDF requiere LibreOffice en el servidor.";
       pdfWarn.classList.remove("hidden");
     }
+
+    // Documentos adicionales (ej. HA "1 equipo por ventana" -> MOP Ventana 2)
+    const extra = document.getElementById("extraDownloads");
+    const others = (result.files || []).slice(1);
+    extra.innerHTML = "";
+    extra.classList.toggle("hidden", others.length === 0);
+    others.forEach((f) => {
+      const item = document.createElement("div");
+      item.className = "extra-item";
+      const pdf = f.pdf_ready && f.pdf_url
+        ? `<a class="btn btn-pdf" href="${f.pdf_url}?download_as=${encodeURIComponent(f.pdf_filename)}" download="${escapeHtml(f.pdf_filename)}">Descargar PDF (.pdf)</a>`
+        : "";
+      item.innerHTML = `<div class="extra-name">${escapeHtml(f.friendly_name)}</div>
+        <a class="btn btn-word" href="${f.docx_url}?download_as=${encodeURIComponent(f.docx_filename)}" download="${escapeHtml(f.docx_filename)}">Descargar Word (.docx)</a>${pdf}`;
+      extra.appendChild(item);
+    });
 
     panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (err) {
