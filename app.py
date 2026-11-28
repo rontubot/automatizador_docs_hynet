@@ -7,10 +7,13 @@ from typing import Any, Dict, List
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi import Request
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+import auth
+import history
 from doc_engine import convert_docx_to_pdf, generate_docx
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -28,17 +31,34 @@ app = FastAPI(
     version="1.0.0",
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+auth.init_db()
+app.include_router(auth.router)
+app.include_router(history.router)
+
+# Recursos accesibles sin sesión (pantalla de login y sus assets)
+PUBLIC_PATHS = {"/login.html", "/login.js", "/styles.css", "/api/auth/login", "/api/auth/logout"}
+
+
+@app.middleware("http")
+async def auth_guard(request: Request, call_next):
+    path = request.url.path
+    if path in PUBLIC_PATHS or path.startswith("/img/"):
+        return await call_next(request)
+    user = auth.get_current_user(request)
+    if not user:
+        if path.startswith("/api/"):
+            return JSONResponse({"detail": "Sesión no válida o expirada."}, status_code=401)
+        return RedirectResponse("/login.html", status_code=302)
+    if path in ("/admin.html", "/admin.js") and user["role"] != "admin":
+        return RedirectResponse("/", status_code=302)
+    request.state.user = user
+    return await call_next(request)
 
 
 class GenerateRequest(BaseModel):
     doc_id: str
     data: Dict[str, Any]
+    form_state: Dict[str, Any] = {}
     generate_pdf: bool = True
 
 
@@ -65,7 +85,7 @@ def get_catalog():
 
 
 @app.post("/api/generate")
-def generate_document(req: GenerateRequest):
+def generate_document(req: GenerateRequest, request: Request):
     catalog = load_catalog()
     doc_def = next((d for d in catalog.get("documents", []) if d["id"] == req.doc_id), None)
     if not doc_def:
@@ -164,6 +184,13 @@ def generate_document(req: GenerateRequest):
     result = dict(files[0])
     result["status"] = "ok"
     result["files"] = files
+    user = getattr(request.state, "user", None)
+    if user and req.form_state:
+        try:
+            history.save_history(user["id"], doc_def["id"], doc_def.get("name", doc_def["id"]),
+                                 files[0]["friendly_name"], req.form_state, files)
+        except Exception:
+            pass  # el historial nunca debe impedir la descarga del documento
     return result
 
 

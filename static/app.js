@@ -56,10 +56,40 @@ async function loadCatalog() {
   renderCatalogCards();
 }
 
+const GROUP_ICONS = {
+  MOP: `<svg viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5M8 13h8M8 17h5"/><path d="M8 9h3"/></svg>`,
+  HLD: `<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg>`,
+  LLD: `<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2.5"/></svg>`,
+  FichaProveedor: `<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.5 16.5c.8-1.8 2-2.5 3.5-2.5s2.7.7 3.5 2.5M14.5 10h4M14.5 13.5h3"/></svg>`,
+  Handover: `<svg viewBox="0 0 24 24"><path d="M3 12h13M12 7l5 5-5 5"/><path d="M20 4v16"/></svg>`,
+  _doc: `<svg viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>`,
+};
+
+function wizardStep() {
+  return currentDoc ? 3 : currentGroup ? 2 : 1;
+}
+
+function makeCard({ icon, tag, title, desc, disabled, active, onClick }, i) {
+  const card = document.createElement(disabled ? "div" : "button");
+  if (!disabled) card.type = "button";
+  card.className = `doc-option-card${disabled ? " group-card-empty" : ""}${active ? " active" : ""}`;
+  card.style.setProperty("--i", i);
+  card.innerHTML = `
+    <div class="card-icon">${icon}</div>
+    <div class="card-body">
+      <span class="doc-category-tag">${escapeHtml(tag)}</span>
+      <div class="doc-option-title">${escapeHtml(title)}</div>
+      <div class="doc-option-desc">${escapeHtml(desc || "")}</div>
+    </div>
+    ${disabled ? "" : `<span class="card-arrow">→</span>`}`;
+  if (!disabled) card.addEventListener("click", onClick);
+  return card;
+}
+
 function renderCatalogCards() {
   const grid = document.getElementById("catalogGrid");
   grid.innerHTML = "";
-  renderBreadcrumb();
+  renderStepper();
 
   const groups = GROUP_ORDER.map((name) => ({ name, docs: [] }));
   catalogData.documents.forEach((doc) => {
@@ -69,85 +99,82 @@ function renderCatalogCards() {
     entry.docs.push(doc);
   });
 
+  grid.classList.toggle("collapsed", !!currentDoc);
+  grid.classList.remove("view-enter");
+  void grid.offsetWidth; // reinicia la animación
+  grid.classList.add("view-enter");
+
   if (!currentGroup) {
-    // Nivel 1: módulos (MOP | HLD | LLD | Ficha de proveedor | Handover)
-    groups.forEach((group) => {
+    // Nivel 1: tipos de documento
+    groups.forEach((group, i) => {
       const info = GROUP_INFO[group.name] || { label: group.name, desc: "" };
       const empty = group.docs.length === 0;
-      const card = document.createElement("div");
-      card.className = `doc-option-card group-card${empty ? " group-card-empty" : ""}`;
-      card.innerHTML = `
-        <div class="doc-option-top"><span class="doc-category-tag">${empty ? "Próximamente" : `${group.docs.length} modelo${group.docs.length === 1 ? "" : "s"}`}</span></div>
-        <div class="doc-option-title">${escapeHtml(info.label)}</div>
-        <div class="doc-option-desc">${escapeHtml(empty ? "" : info.desc)}</div>`;
-      if (!empty) {
-        card.addEventListener("click", () => {
-          currentGroup = group.name;
-          renderCatalogCards();
-        });
-      }
-      grid.appendChild(card);
+      grid.appendChild(makeCard({
+        icon: GROUP_ICONS[group.name] || GROUP_ICONS._doc,
+        tag: empty ? "Próximamente" : `${group.docs.length} modelo${group.docs.length === 1 ? "" : "s"}`,
+        title: info.label, desc: empty ? "" : info.desc, disabled: empty,
+        onClick: () => { currentGroup = group.name; renderCatalogCards(); },
+      }, i));
     });
     return;
   }
 
   // Nivel 2: modelos dentro del tipo elegido
   const group = groups.find((g) => g.name === currentGroup);
-  (group ? group.docs : []).forEach((doc) => {
-    const card = document.createElement("div");
-    card.className = `doc-option-card ${currentDoc && currentDoc.id === doc.id ? "active" : ""}`;
+  (group ? group.docs : []).forEach((doc, i) => {
+    const card = makeCard({
+      icon: GROUP_ICONS._doc, tag: doc.category || "Documento Técnico",
+      title: doc.name, desc: doc.description, active: currentDoc && currentDoc.id === doc.id,
+      onClick: () => selectDocument(doc.id),
+    }, i);
     card.dataset.id = doc.id;
-    card.innerHTML = `
-      <div class="doc-option-top">
-        <span class="doc-category-tag">${escapeHtml(doc.category || "Documento Técnico")}</span>
-      </div>
-      <div class="doc-option-title">${escapeHtml(doc.name)}</div>
-      <div class="doc-option-desc">${escapeHtml(doc.description || "")}</div>
-    `;
-    card.addEventListener("click", () => selectDocument(doc.id));
     grid.appendChild(card);
   });
 }
 
-function renderBreadcrumb() {
-  const nav = document.getElementById("breadcrumb");
-  if (!nav) return;
-  const crumbs = [{ label: "Tipo de documento", action: () => { currentGroup = null; clearSelection(); } }];
-  if (currentGroup) {
-    crumbs.push({ label: (GROUP_INFO[currentGroup] || { label: currentGroup }).label, action: () => clearSelection() });
-  }
-  if (currentDoc) crumbs.push({ label: currentDoc.name });
-
-  nav.innerHTML = "";
-  crumbs.forEach((c, i) => {
-    const last = i === crumbs.length - 1;
-    const el = document.createElement(last ? "span" : "button");
-    el.className = last ? "crumb crumb-current" : "crumb";
-    el.textContent = c.label;
-    if (!last) {
-      el.type = "button";
-      el.addEventListener("click", () => { c.action(); renderCatalogCards(); });
-    }
-    nav.appendChild(el);
-    if (!last) {
-      const sep = document.createElement("span");
-      sep.className = "crumb-sep";
-      sep.textContent = "›";
-      nav.appendChild(sep);
-    }
+function renderStepper() {
+  const step = wizardStep();
+  document.querySelectorAll("#stepper .step").forEach((el) => {
+    const n = +el.dataset.step;
+    el.classList.toggle("done", n < step);
+    el.classList.toggle("current", n === step);
+    if (n < step) {
+      el.onclick = () => goToStep(n);
+    } else el.onclick = null;
   });
+  document.querySelectorAll("#stepper .step-line").forEach((el, i) => el.classList.toggle("filled", i + 1 < step));
+
+  const groupLabel = currentGroup ? (GROUP_INFO[currentGroup] || { label: currentGroup }).label : "";
+  const titles = {
+    1: ["¿Qué documento querés generar?", "La estructura, portada y línea gráfica del documento permanecen idénticas; solo cambian los campos."],
+    2: [`${groupLabel}: elegí el modelo`, (GROUP_INFO[currentGroup] || {}).desc || "Seleccioná la plantilla a utilizar."],
+    3: [currentDoc ? currentDoc.name : "", "Completá los campos variables y generá el documento."],
+  };
+  const wt = document.querySelector(".wizard-title");
+  wt.querySelectorAll("h1,p").forEach((el) => { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; });
+  document.getElementById("wizardTitle").textContent = titles[step][0];
+  document.getElementById("wizardSubtitle").textContent = titles[step][1];
+  const back = document.getElementById("btnBack");
+  back.classList.toggle("hidden", step === 1);
+  back.onclick = () => goToStep(step - 1);
+}
+
+function goToStep(n) {
+  if (n <= 2) clearSelection();
+  if (n === 1) currentGroup = null;
+  renderCatalogCards();
 }
 
 function clearSelection() {
   currentDoc = null;
   document.getElementById("workspaceArea").classList.add("hidden");
-  document.getElementById("secCatalogo").scrollIntoView({ behavior: "smooth", block: "start" });
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 let currentGroup = null;
 const GROUP_ORDER = ["MOP", "HLD", "LLD", "FichaProveedor", "Handover"];
 const GROUP_INFO = {
-  MOP: { label: "MOP", desc: "MOPs de actualización de software BIG-IP F5 (Standalone, Alta Disponibilidad HA)." },
+  MOP: { label: "MOP", desc: "MOPs de upgrade BIG-IP F5 (Standalone, HA) y MOP personalizado para cualquier actividad." },
   HLD: { label: "HLD", desc: "" },
   LLD: { label: "LLD", desc: "" },
   Handover: { label: "Handover", desc: "Traspaso de proyectos de Implementación a Soporte." },
@@ -172,12 +199,62 @@ function selectDocument(docId) {
   hideError();
 
   renderFormForDocument(found, true);
-  document.getElementById("workspaceArea").scrollIntoView({ behavior: "smooth", block: "start" });
+  const ws = document.getElementById("workspaceArea");
+  ws.classList.remove("view-enter");
+  void ws.offsetWidth;
+  ws.classList.add("view-enter");
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function isMopDoc(docDef) {
-  return (docDef.group || "MOP") === "MOP";
+  // La vista previa fija de MOP corresponde a los upgrades; el personalizado usa la vista genérica
+  return (docDef.group || "MOP") === "MOP" && docDef.id !== "mop_personalizado";
 }
+
+// ---------- Estado del formulario (para historial) ----------
+function collectRawState() {
+  const state = {};
+  if (!currentDoc) return state;
+  currentDoc.fields.forEach((f) => {
+    const el = document.getElementById(`field_${f.key}`);
+    if (f.type === "list") state[f.key] = [...(listValuesState[f.key]?.items || [])];
+    else if (f.type === "table") state[f.key] = JSON.parse(JSON.stringify(tableValuesState[f.key]?.rows || []));
+    else if (f.type === "checkbox") state[f.key] = !!(el && el.checked);
+    else state[f.key] = el ? el.value : "";
+  });
+  return state;
+}
+
+function applyRawState(state) {
+  if (!currentDoc || !state) return;
+  currentDoc.fields.forEach((f) => {
+    if (!(f.key in state) || f.type === "date_custom") return; // las fechas quedan en el día actual
+    const v = state[f.key];
+    const el = document.getElementById(`field_${f.key}`);
+    if (f.type === "list" && listValuesState[f.key] && Array.isArray(v)) {
+      listValuesState[f.key].items = v.length ? [...v] : [""];
+      renderDynamicListField(f.key);
+    } else if (f.type === "table" && tableValuesState[f.key] && Array.isArray(v)) {
+      tableValuesState[f.key].rows = JSON.parse(JSON.stringify(v));
+      renderTableField(f.key);
+    } else if (f.type === "checkbox" && el) {
+      el.checked = !!v;
+    } else if (el && typeof v === "string") {
+      el.value = v;
+    }
+  });
+  applyShowIf();
+  updateLivePreview();
+}
+
+// Abre un documento del catálogo y precarga los datos guardados en el historial
+window.loadFromHistory = function (docId, state) {
+  const found = catalogData.documents.find((d) => d.id === docId);
+  if (!found) return false;
+  selectDocument(docId);
+  applyRawState(state);
+  return true;
+};
 
 function renderTableField(fieldKey) {
   const state = tableValuesState[fieldKey];
@@ -312,11 +389,17 @@ function renderFormForDocument(docDef, useDefaults = true) {
       datePicker.addEventListener("click", () => datePicker.showPicker && datePicker.showPicker());
       group.appendChild(datePicker);
     } else if (field.type === "list") {
-      const minItems = Number(field.min_items || 2);
+      const minItems = Number(field.min_items ?? 2);
+      const defaults = Array.isArray(field.default) ? field.default.map(String) : [];
+      const items = defaults.length ? [...defaults] : [];
+      while (items.length < Math.max(minItems, 1)) items.push("");
       listValuesState[field.key] = {
         minItems,
         placeholder: field.item_placeholder || "Nombre del equipo",
-        items: Array.from({ length: minItems }, () => "")
+        itemLabel: field.item_label || "",
+        multiline: !!field.multiline,
+        sortable: !!field.sortable,
+        items
       };
 
       const listWrapper = document.createElement("div");
@@ -327,10 +410,12 @@ function renderFormForDocument(docDef, useDefaults = true) {
       const addBtn = document.createElement("button");
       addBtn.type = "button";
       addBtn.className = "btn btn-secondary btn-sm";
-      addBtn.textContent = "+ Agregar otro equipo al clúster";
+      addBtn.textContent = field.add_label || "+ Agregar otro equipo al clúster";
       addBtn.addEventListener("click", () => {
         listValuesState[field.key].items.push("");
         renderDynamicListField(field.key);
+        const inputs = document.querySelectorAll(`#list_wrapper_${field.key} .form-control`);
+        inputs[inputs.length - 1]?.focus();
         updateLivePreview();
       });
       group.appendChild(addBtn);
@@ -440,20 +525,22 @@ function renderDynamicListField(fieldKey) {
   if (!state || !wrapper) return;
 
   wrapper.innerHTML = "";
-  const canDelete = state.items.length > state.minItems;
+  const canDelete = state.items.length > Math.max(state.minItems, 1) || (state.minItems === 0 && state.items.length > 0);
+  const label = state.itemLabel || "Equipo";
 
   state.items.forEach((val, idx) => {
     const row = document.createElement("div");
-    row.className = "equipo-row";
+    row.className = `equipo-row${state.multiline ? " equipo-row-multi" : ""}`;
 
     const badge = document.createElement("span");
     badge.className = "equipo-badge";
-    badge.textContent = `Equipo ${idx + 1}`;
+    badge.textContent = `${label} ${idx + 1}`;
 
-    const input = document.createElement("input");
-    input.type = "text";
+    const input = document.createElement(state.multiline ? "textarea" : "input");
+    if (!state.multiline) input.type = "text";
+    else input.rows = 2;
     input.className = "form-control";
-    input.placeholder = `${state.placeholder} (Nodo ${idx + 1})`;
+    input.placeholder = state.itemLabel ? state.placeholder : `${state.placeholder} (Nodo ${idx + 1})`;
     input.value = val;
     input.addEventListener("input", (e) => {
       state.items[idx] = e.target.value;
@@ -463,13 +550,11 @@ function renderDynamicListField(fieldKey) {
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "btn-danger-icon";
-    delBtn.title = canDelete
-      ? "Eliminar este equipo"
-      : `Mínimo requerido: ${state.minItems} equipos (Alta Disponibilidad)`;
+    delBtn.title = canDelete ? `Eliminar ${label.toLowerCase()}` : `Mínimo requerido: ${state.minItems}`;
     delBtn.disabled = !canDelete;
     delBtn.innerHTML = "&times;";
     delBtn.addEventListener("click", () => {
-      if (state.items.length > state.minItems) {
+      if (canDelete) {
         state.items.splice(idx, 1);
         renderDynamicListField(fieldKey);
         updateLivePreview();
@@ -478,6 +563,28 @@ function renderDynamicListField(fieldKey) {
 
     row.appendChild(badge);
     row.appendChild(input);
+    if (state.sortable) {
+      const move = (d) => {
+        const j = idx + d;
+        if (j < 0 || j >= state.items.length) return;
+        [state.items[idx], state.items[j]] = [state.items[j], state.items[idx]];
+        renderDynamicListField(fieldKey);
+        updateLivePreview();
+      };
+      const box = document.createElement("div");
+      box.className = "move-btns";
+      [["↑", -1, idx === 0], ["↓", 1, idx === state.items.length - 1]].forEach(([txt, d, dis]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn-move";
+        b.textContent = txt;
+        b.disabled = dis;
+        b.title = d < 0 ? "Subir" : "Bajar";
+        b.addEventListener("click", () => move(d));
+        box.appendChild(b);
+      });
+      row.appendChild(box);
+    }
     row.appendChild(delBtn);
     wrapper.appendChild(row);
   });
@@ -652,9 +759,15 @@ function renderGenericPreview(docDef, data) {
       });
       html += "</table>";
       labelCols[f.key] = lk;
+    } else if (f.type === "list") {
+      flushPairs();
+      const its = data[f.key] || [];
+      if (!its.length && !f.min_items) return;
+      const tag = f.sortable ? "ol" : "ul";
+      html += `<div class="prev-sub">${escapeHtml(f.label)}</div><${tag} class="doc-list">${(its.length ? its : ["______"]).map((x) => `<li style="white-space:pre-line">${escapeHtml(x)}</li>`).join("")}</${tag}>`;
     } else {
-      const v = data[f.key] || f.empty_value || "______";
-      pairs.push([f.label, v]);
+      const v = data[f.key] || f.empty_value || (f.required ? "______" : "");
+      if (v) pairs.push([f.label, v]);
     }
   });
   flushPairs();
@@ -673,10 +786,11 @@ async function onGenerateSubmit(e) {
   for (const field of currentDoc.fields) {
     if (field.show_if && !condMet(field.show_if)) continue; // campo oculto: no se valida
     if (field.type === "list") {
-      const minItems = Number(field.min_items || 2);
+      const minItems = Number(field.min_items ?? 2);
       const validItems = data[field.key] || [];
       if (validItems.length < minItems) {
-        showError(`El campo "${field.label}" requiere al menos ${minItems} equipos con nombre completo.`);
+        const what = field.item_label ? `${field.item_label.toLowerCase()}(s)` : "equipos con nombre completo";
+        showError(`El campo "${field.label}" requiere al menos ${minItems} ${what}.`);
         return;
       }
     } else if (field.required && !data[field.key]) {
@@ -700,6 +814,7 @@ async function onGenerateSubmit(e) {
       body: JSON.stringify({
         doc_id: currentDoc.id,
         data: data,
+        form_state: collectRawState(),
         generate_pdf: true
       })
     });

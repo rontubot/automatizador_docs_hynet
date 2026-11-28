@@ -49,6 +49,14 @@ cp -r "${STAGING_DIR}/." "${APP_DIR}/"
 chmod +x "${APP_DIR}/install_debian.sh" 2>/dev/null || true
 chmod +x "${APP_DIR}/actualizar_en_debian.sh" 2>/dev/null || true
 
+# Migración login: base de datos persistente fuera de APP_DIR + variables en el servicio
+mkdir -p /var/lib/automatizador-docs && chmod 700 /var/lib/automatizador-docs
+SVC="/etc/systemd/system/${SERVICE_NAME}.service"
+if ! grep -q "DB_PATH=" "${SVC}"; then
+  echo "[INFO] Agregando DB_PATH y SESSION_HOURS al servicio systemd..."
+  sed -i '/^\[Service\]/a Environment="DB_PATH=/var/lib/automatizador-docs/hynet.db"\nEnvironment="SESSION_HOURS=12"' "${SVC}"
+fi
+
 if [ "${REQ_CHANGED}" -eq 1 ]; then
   echo "[INFO] Cambios detectados en requirements.txt. Actualizando librerías Python..."
   "${APP_DIR}/venv/bin/pip" install -r "${APP_DIR}/requirements.txt"

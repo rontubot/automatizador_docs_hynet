@@ -1,0 +1,93 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hynet | Administración de usuarios</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png?v=3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=11" />
+</head>
+<body>
+  <div class="app-shell">
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <img src="img/hynet-logo-blanco.png?v=4" alt="Hynet IT Solutions" class="topbar-logo" width="112" height="52" />
+          <span class="topbar-divider"></span>
+          <span class="topbar-title">Administración de usuarios</span>
+        </div>
+        <div class="topbar-right">
+          <a href="/" class="pill-info pill-link">← Volver al generador</a>
+          <div class="user-menu">
+            <button id="userAvatar" class="avatar avatar-btn" type="button"></button>
+            <div id="userDropdown" class="user-dropdown hidden">
+              <div class="ud-head"><b id="udName"></b><span id="udRole" class="text-muted"></span></div>
+              <button id="btnLogout" class="ud-item" type="button">⎋ Cerrar sesión</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="panel">
+          <div class="panel-header">
+            <span class="step-badge">NUEVO</span>
+            <div>
+              <h2>Crear usuario</h2>
+              <p class="text-muted">Solo los administradores pueden dar de alta usuarios.</p>
+            </div>
+          </div>
+          <form id="newUserForm" class="admin-form" novalidate>
+            <label class="login-label">Usuario<input id="nuUser" required /></label>
+            <label class="login-label">Nombre completo<input id="nuName" /></label>
+            <label class="login-label">Contraseña (mín. 8)<input id="nuPass" type="password" autocomplete="new-password" required /></label>
+            <label class="login-label">Rol
+              <select id="nuRole"><option value="user">Usuario</option><option value="admin">Administrador</option></select>
+            </label>
+            <button type="submit" class="btn btn-primary">Crear usuario</button>
+          </form>
+          <div id="adminMsg" class="alert hidden"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <span class="step-badge">USUARIOS</span>
+            <div><h2>Usuarios registrados</h2></div>
+          </div>
+          <table class="users-table">
+            <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Creado</th><th>Acciones</th></tr></thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+        </section>
+      </main>
+    </div>
+  </div>
+  <div id="pwModal" class="modal-backdrop hidden">
+    <form id="pwForm" class="modal-card" novalidate>
+      <div class="modal-head">
+        <div class="card-icon"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+        <div>
+          <h3>Cambiar contraseña</h3>
+          <p class="text-muted">Usuario: <b id="pwUserName"></b></p>
+        </div>
+      </div>
+      <label class="login-label">Nueva contraseña
+        <input id="pwNew" type="password" autocomplete="new-password" minlength="8" required />
+      </label>
+      <label class="login-label">Confirmar contraseña
+        <input id="pwConfirm" type="password" autocomplete="new-password" required />
+      </label>
+      <p class="text-muted pw-hint">Mínimo 8 caracteres. Se cerrarán las sesiones abiertas del usuario.</p>
+      <div id="pwError" class="alert alert-error hidden"></div>
+      <div class="modal-actions">
+        <button type="button" id="pwCancel" class="btn btn-secondary">Cancelar</button>
+        <button type="submit" id="pwSave" class="btn btn-primary">Guardar contraseña</button>
+      </div>
+    </form>
+  </div>
+  <script src="session.js?v=2"></script>
+  <script src="admin.js?v=2"></script>
+</body>
+</html>

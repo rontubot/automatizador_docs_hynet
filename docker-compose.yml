@@ -11,3 +11,7 @@ services:
       - ./templates:/app/templates
       - ./output:/app/output
       - ./catalog.json:/app/catalog.json
+      - ./data:/app/data          # base de datos de usuarios (persistente)
+    environment:
+      - DB_PATH=/app/data/hynet.db
+      - SESSION_HOURS=12

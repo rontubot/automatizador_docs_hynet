@@ -53,7 +53,9 @@ if [ "${SCRIPT_DIR}" != "${APP_DIR}" ]; then
 fi
 
 mkdir -p "${APP_DIR}/templates" "${APP_DIR}/output" "${APP_DIR}/static"
-
+# Base de datos de usuarios/sesiones (SQLite) fuera de APP_DIR: persiste entre actualizaciones
+mkdir -p /var/lib/automatizador-docs
+chmod 700 /var/lib/automatizador-docs
 echo "[3/5] Creando entorno virtual de Python e instalando dependencias..."
 python3 -m venv "${APP_DIR}/venv"
 "${APP_DIR}/venv/bin/pip" install --upgrade pip
@@ -70,6 +72,8 @@ Type=simple
 User=root
 WorkingDirectory=${APP_DIR}
 Environment="PATH=${APP_DIR}/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="DB_PATH=/var/lib/automatizador-docs/hynet.db"
+Environment="SESSION_HOURS=12"
 ExecStart=${APP_DIR}/venv/bin/uvicorn app:app --host 0.0.0.0 --port ${PORT}
 Restart=always
 RestartSec=3

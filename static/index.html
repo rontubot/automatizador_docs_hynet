@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png?v=3" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -19,20 +19,36 @@
           <span class="topbar-divider"></span>
           <span class="topbar-title">Automatizador de documentos</span>
         </div>
-        <span class="pill-info">Word · PDF</span>
+        <div class="topbar-right">
+          <div class="user-menu">
+            <button id="userAvatar" class="avatar avatar-btn" type="button"></button>
+            <div id="userDropdown" class="user-dropdown hidden">
+              <div class="ud-head"><b id="udName"></b><span id="udRole" class="text-muted"></span></div>
+              <button id="btnHistory" class="ud-item" type="button">🕘 Historial</button>
+              <a href="/admin.html" id="adminLink" class="ud-item hidden">⚙ Usuarios</a>
+              <button id="btnLogout" class="ud-item" type="button">⎋ Cerrar sesión</button>
+            </div>
+          </div>
+        </div>
       </header>
 
       <main class="content">
         <!-- PASO 1 -->
-        <section class="panel" id="secCatalogo">
-          <div class="panel-header">
-            <span class="step-badge">PASO 1</span>
+        <section class="wizard-head" id="secCatalogo">
+          <ol class="stepper" id="stepper">
+            <li class="step" data-step="1"><span class="step-dot">1</span><span class="step-label">Tipo</span></li>
+            <li class="step-line"><span></span></li>
+            <li class="step" data-step="2"><span class="step-dot">2</span><span class="step-label">Modelo</span></li>
+            <li class="step-line"><span></span></li>
+            <li class="step" data-step="3"><span class="step-dot">3</span><span class="step-label">Completar y generar</span></li>
+          </ol>
+          <div class="wizard-title">
+            <button type="button" id="btnBack" class="btn-back hidden" aria-label="Volver">←</button>
             <div>
-              <h1>Seleccione el modelo de documento</h1>
-              <p class="text-muted">La estructura, portada y línea gráfica del documento permanecen idénticas; solo cambian los campos.</p>
+              <h1 id="wizardTitle">¿Qué documento querés generar?</h1>
+              <p id="wizardSubtitle" class="text-muted">La estructura, portada y línea gráfica del documento permanecen idénticas; solo cambian los campos.</p>
             </div>
           </div>
-          <nav id="breadcrumb" class="breadcrumb"></nav>
           <div id="catalogGrid" class="catalog-grid"></div>
         </section>
 
@@ -40,7 +56,7 @@
         <div id="workspaceArea" class="workspace-grid hidden">
           <section class="panel">
             <div class="panel-header">
-              <span class="step-badge">PASO 2</span>
+              <span class="step-badge">DATOS</span>
               <div>
                 <h2 id="selectedDocTitle">Datos del documento</h2>
                 <p id="selectedDocDesc" class="text-muted">Complete únicamente los campos variables.</p>
@@ -119,6 +135,21 @@
     </div>
   </div>
 
-  <script src="app.js?v=9"></script>
+  <div id="historyBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="historyDrawer" class="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <h3>Mi historial</h3>
+        <p class="text-muted">Reutilice los datos de un documento anterior.</p>
+      </div>
+      <button type="button" id="historyClose" class="btn-back" aria-label="Cerrar">✕</button>
+    </div>
+    <input id="historySearch" class="form-control" type="search" placeholder="Buscar por cliente, caso o tipo..." />
+    <div id="historyList" class="history-list"></div>
+  </aside>
+
+  <script src="session.js?v=2"></script>
+  <script src="history.js?v=1"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

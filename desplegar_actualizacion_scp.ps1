@@ -97,13 +97,17 @@ try {
     $IncludeFiles = @(
         "app.py",
         "doc_engine.py",
+        "auth.py",
+        "history.py",
+        "crear_admin.py",
         "catalog.json",
         "requirements.txt",
         "install_debian.sh",
         "actualizar_en_debian.sh",
         "Dockerfile",
         "docker-compose.yml",
-        "README_PROXMOX_DEBIAN.md"
+        "README_PROXMOX_DEBIAN.md",
+        "README_LOGIN.md"
     )
     $IncludeFolders = @("static", "templates")
     $TextExtensions = @(".py", ".sh", ".json", ".txt", ".md", ".html", ".css", ".js", ".yml", ".yaml")

@@ -85,6 +85,26 @@ def _replace_text_in_paragraph(p_elem: ET.Element, text_replacements: Dict[str, 
         if changed:
             t_node.text = updated
             t_node.set(f"{{{XML_NS}}}space", "preserve")
+            if "\n" in updated:
+                _split_newlines(p_elem, t_node)
+
+
+def _split_newlines(p_elem: ET.Element, t_node: ET.Element) -> None:
+    """Convierte saltos de línea del texto en <w:br/> dentro del mismo run (textos multilínea)."""
+    run = next((r for r in p_elem.iter(f"{{{W_NS}}}r") if t_node in list(r)), None)
+    if run is None:
+        return
+    parts = (t_node.text or "").replace("\r\n", "\n").split("\n")
+    t_node.text = parts[0]
+    pos = list(run).index(t_node)
+    for part in parts[1:]:
+        br = ET.Element(f"{{{W_NS}}}br")
+        nt = ET.Element(f"{{{W_NS}}}t")
+        nt.text = part
+        nt.set(f"{{{XML_NS}}}space", "preserve")
+        run.insert(pos + 1, br)
+        run.insert(pos + 2, nt)
+        pos += 2
 
 
 def _expand_list_placeholders_in_parent(parent_elem: ET.Element, list_replacements: Dict[str, List[str]]) -> None:
