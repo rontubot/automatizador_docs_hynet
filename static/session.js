@@ -1,3 +1,6 @@
+// Si el navegador restaura la página desde su caché de "Atrás/Adelante", revalidar con el servidor
+window.addEventListener("pageshow", (e) => { if (e.persisted) window.location.reload(); });
+
 // Datos de sesión en la topbar + cierre de sesión (compartido por index y admin)
 (async () => {
   const res = await fetch("/api/auth/me");

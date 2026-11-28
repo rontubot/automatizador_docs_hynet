@@ -197,6 +197,7 @@ def logout(request: Request, response: Response):
         with db() as c:
             c.execute("DELETE FROM sessions WHERE token_hash = ?", (_token_hash(token),))
     response.delete_cookie(COOKIE_NAME, path="/")
+    response.headers["Clear-Site-Data"] = '"cache"'
     return {"status": "ok"}
 
 

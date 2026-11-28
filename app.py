@@ -29,6 +29,9 @@ app = FastAPI(
     title="Hynet - Automatizador de Documentos",
     description="Sistema de generación automatizada de MOPs y documentos técnicos en Word y PDF",
     version="1.0.0",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
 
 auth.init_db()
@@ -37,22 +40,42 @@ app.include_router(history.router)
 
 # Recursos accesibles sin sesión (pantalla de login y sus assets)
 PUBLIC_PATHS = {"/login.html", "/login.js", "/styles.css", "/api/auth/login", "/api/auth/logout"}
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "same-origin",
+}
+
+
+def _no_store(response):
+    # Nada protegido debe quedar en caché del navegador (ni con "atrás" tras cerrar sesión)
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    for k, v in SECURITY_HEADERS.items():
+        response.headers[k] = v
+    return response
 
 
 @app.middleware("http")
 async def auth_guard(request: Request, call_next):
     path = request.url.path
-    if path in PUBLIC_PATHS or path.startswith("/img/"):
+    if path.startswith("/img/"):
         return await call_next(request)
     user = auth.get_current_user(request)
+    if path in PUBLIC_PATHS:
+        # Con sesión válida, la pantalla de login lleva directo a la aplicación
+        if path == "/login.html" and user:
+            return _no_store(RedirectResponse("/", status_code=302))
+        return _no_store(await call_next(request))
     if not user:
         if path.startswith("/api/"):
-            return JSONResponse({"detail": "Sesión no válida o expirada."}, status_code=401)
-        return RedirectResponse("/login.html", status_code=302)
+            return _no_store(JSONResponse({"detail": "Sesión no válida o expirada."}, status_code=401))
+        return _no_store(RedirectResponse("/login.html", status_code=302))
     if path in ("/admin.html", "/admin.js") and user["role"] != "admin":
-        return RedirectResponse("/", status_code=302)
+        return _no_store(RedirectResponse("/", status_code=302))
     request.state.user = user
-    return await call_next(request)
+    return _no_store(await call_next(request))
 
 
 class GenerateRequest(BaseModel):
