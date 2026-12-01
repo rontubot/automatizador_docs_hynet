@@ -493,6 +493,210 @@
                                           }
                       },
                       {
+                          "id":  "mop_upgrade_rseries",
+                          "name":  "MOP - Upgrade F5 rSeries (F5OS)",
+                          "group":  "MOP",
+                          "category":  "F5 BIG-IP / Networking",
+                          "description":  "Actualización del software F5OS de equipos rSeries (chasis + Tenants): planificación previa, apagado de Tenants, upgrade del Base OS, validación y rollback. Mantiene el diseño corporativo Hynet intacto.",
+                          "template_file":  "mop_upgrade_rseries.docx",
+                          "output_prefix":  "MOP_UPGRADE_RSERIES",
+                          "active":  true,
+                          "fields":  [
+                                         {
+                                             "key":  "CLIENTE",
+                                             "label":  "Cliente",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: EMPRESA DEMO S.A.",
+                                             "default":  "",
+                                             "required":  true,
+                                             "section":  "Portada"
+                                         },
+                                         {
+                                             "key":  "CASO",
+                                             "label":  "Caso",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: Upgrade F5",
+                                             "default":  "",
+                                             "required":  true,
+                                             "section":  "Portada"
+                                         },
+                                         {
+                                             "key":  "ACTIVIDAD",
+                                             "label":  "Actividad",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: Upgrade rSeries 5900",
+                                             "default":  "",
+                                             "required":  true,
+                                             "section":  "Portada"
+                                         },
+                                         {
+                                             "key":  "FECHA",
+                                             "label":  "Fecha",
+                                             "type":  "date_custom",
+                                             "placeholder":  "Ej: 27/OCTUBRE/2026",
+                                             "default":  "",
+                                             "required":  true,
+                                             "help":  "Se completa con la fecha de hoy; haz clic para elegir otra en el calendario",
+                                             "section":  "Portada"
+                                         },
+                                         {
+                                             "key":  "MODO_VENTANA",
+                                             "label":  "Modalidad de ventana",
+                                             "type":  "select",
+                                             "options":  [
+                                                             "Todos en 1 ventana",
+                                                             "Equipos en 2 ventanas"
+                                                         ],
+                                             "default":  "Todos en 1 ventana",
+                                             "required":  true,
+                                             "section":  "Opciones",
+                                             "help":  "Con \u0027Equipos en 2 ventanas\u0027 se generan 2 MOPs y se pregunta qué equipos van en cada ventana."
+                                         },
+                                         {
+                                             "key":  "VERSION_ACTUAL",
+                                             "label":  "Versión actual",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: 1.8.0",
+                                             "default":  "",
+                                             "required":  true,
+                                             "help":  "Versión F5OS instalada actualmente (se usa en el Propósito y en el Rollback).",
+                                             "section":  "Versiones"
+                                         },
+                                         {
+                                             "key":  "VERSION",
+                                             "label":  "Versión de destino",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: 1.8.4-HR2",
+                                             "default":  "",
+                                             "required":  true,
+                                             "help":  "Versión F5OS de destino (aparece en la Planificación previa y en el Procedimiento).",
+                                             "section":  "Versiones"
+                                         },
+                                         {
+                                             "key":  "PROPOSITO",
+                                             "label":  "Propósito",
+                                             "type":  "textarea",
+                                             "placeholder":  "",
+                                             "template":  "El propósito de este MOP es actualizar los equipos rSeries de la versión {VERSION_ACTUAL} a la versión {VERSION_DESTINO}.",
+                                             "default":  "El propósito de este MOP es actualizar los equipos rSeries de la versión {VERSION_ACTUAL} a la versión {VERSION_DESTINO}.",
+                                             "required":  true,
+                                             "section":  "Introducción"
+                                         },
+                                         {
+                                             "key":  "UBICACION",
+                                             "label":  "Ubicación",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: Las actividades serán realizadas en los equipos rSeries de forma remota.",
+                                             "default":  "Las actividades serán realizadas en los equipos rSeries de forma remota.",
+                                             "required":  true,
+                                             "section":  "Introducción"
+                                         },
+                                         {
+                                             "key":  "EQUIPOS_LISTA",
+                                             "label":  "Equipos requeridos",
+                                             "type":  "list",
+                                             "min_items":  1,
+                                             "item_placeholder":  "Nombre del equipo (Ej: EQUIPO-DEMO-01)",
+                                             "default":  [
+
+                                                         ],
+                                             "required":  true,
+                                             "help":  "Agrega todos los equipos que se actualizarán.",
+                                             "section":  "1. Equipos y Recursos",
+                                             "show_if":  "MODO_VENTANA!=Equipos en 2 ventanas"
+                                         },
+                                         {
+                                             "key":  "EQUIPOS_V1",
+                                             "label":  "Equipos de la Ventana 1",
+                                             "type":  "list",
+                                             "min_items":  1,
+                                             "item_placeholder":  "Nombre del equipo (Ej: EQUIPO-DEMO-01)",
+                                             "default":  [
+
+                                                         ],
+                                             "required":  true,
+                                             "show_if":  "MODO_VENTANA=Equipos en 2 ventanas",
+                                             "help":  "Equipos que se actualizarán en esta ventana.",
+                                             "section":  "1. Equipos y Recursos"
+                                         },
+                                         {
+                                             "key":  "EQUIPOS_V2",
+                                             "label":  "Equipos de la Ventana 2",
+                                             "type":  "list",
+                                             "min_items":  1,
+                                             "item_placeholder":  "Nombre del equipo (Ej: EQUIPO-DEMO-01)",
+                                             "default":  [
+
+                                                         ],
+                                             "required":  true,
+                                             "show_if":  "MODO_VENTANA=Equipos en 2 ventanas",
+                                             "help":  "Equipos que se actualizarán en esta ventana.",
+                                             "section":  "1. Equipos y Recursos"
+                                         },
+                                         {
+                                             "default":  "",
+                                             "label":  "Ventana de mantenimiento: fecha",
+                                             "section":  "Ventana de mantenimiento",
+                                             "required":  true,
+                                             "type":  "date_custom",
+                                             "key":  "VENTANA_FECHA"
+                                         },
+                                         {
+                                             "default":  "",
+                                             "label":  "Ventana de mantenimiento 2: fecha",
+                                             "section":  "Ventana de mantenimiento",
+                                             "type":  "date_custom",
+                                             "key":  "VENTANA2_FECHA",
+                                             "show_if":  "MODO_VENTANA=Equipos en 2 ventanas",
+                                             "required_if":  "MODO_VENTANA=Equipos en 2 ventanas",
+                                             "help":  "Fecha de la segunda ventana (se usa en el MOP - Ventana 2)."
+                                         },
+                                         {
+                                             "default":  "",
+                                             "label":  "Ventana de mantenimiento: duración",
+                                             "section":  "Ventana de mantenimiento",
+                                             "required":  true,
+                                             "type":  "text",
+                                             "key":  "VENTANA_DURACION",
+                                             "placeholder":  "Ej: 4 horas (22:00 a 02:00)"
+                                         }
+                                     ],
+                          "variants_by":  {
+                                              "field":  "MODO_VENTANA",
+                                              "options":  {
+                                                              "Todos en 1 ventana":  [
+                                                                                         {
+                                                                                             "suffix":  "",
+                                                                                             "set":  {
+
+                                                                                                     }
+                                                                                         }
+                                                                                     ],
+                                                              "Equipos en 2 ventanas":  [
+                                                                                            {
+                                                                                                "suffix":  " - Ventana 1",
+                                                                                                "set":  {
+
+                                                                                                        },
+                                                                                                "copy":  {
+                                                                                                             "EQUIPOS_LISTA":  "EQUIPOS_V1"
+                                                                                                         }
+                                                                                            },
+                                                                                            {
+                                                                                                "suffix":  " - Ventana 2",
+                                                                                                "set":  {
+
+                                                                                                        },
+                                                                                                "copy":  {
+                                                                                                             "VENTANA_FECHA":  "VENTANA2_FECHA",
+                                                                                                             "EQUIPOS_LISTA":  "EQUIPOS_V2"
+                                                                                                         }
+                                                                                            }
+                                                                                        ]
+                                                          }
+                                          }
+                      },
+                      {
                           "id":  "mop_personalizado",
                           "group":  "MOP",
                           "category":  "MOP personalizado",
@@ -503,27 +707,218 @@
                           "friendly_name_template":  "MOP - {CLIENTE} {CASO}",
                           "active":  true,
                           "fields":  [
-                                         { "key": "CLIENTE", "label": "Cliente", "type": "text", "placeholder": "Ej: EMPRESA DEMO S.A.", "default": "", "required": true, "section": "Portada" },
-                                         { "key": "CASO", "label": "Caso", "type": "text", "placeholder": "Ej: Migración de reglas de firewall", "default": "", "required": true, "section": "Portada" },
-                                         { "key": "ACTIVIDAD", "label": "Actividad", "type": "text", "placeholder": "Ej: Cambio de configuración en equipos perimetrales", "default": "", "required": true, "section": "Portada" },
-                                         { "key": "FECHA", "label": "Fecha", "type": "date_custom", "default": "", "required": true, "help": "Se completa con la fecha de hoy; haz clic para elegir otra en el calendario", "section": "Portada" },
-                                         { "key": "PROPOSITO", "label": "Propósito", "type": "textarea", "placeholder": "Ej: El propósito de este MOP es detallar el procedimiento para...", "default": "", "required": true, "section": "Introducción" },
-                                         { "key": "UBICACION", "label": "Ubicación", "type": "text", "default": "Las actividades serán realizadas en los equipos de forma remota.", "required": true, "section": "Introducción" },
-                                         { "key": "EQUIPOS_LISTA", "label": "Equipo requerido", "type": "list", "min_items": 1, "item_label": "Equipo", "item_placeholder": "Nombre del equipo (Ej: FW-DEMO-01)", "add_label": "+ Agregar equipo", "default": [], "required": true, "section": "1. Equipos y Recursos" },
-                                         { "key": "PERMISOS_LISTA", "label": "Permisos requeridos", "type": "list", "min_items": 1, "item_label": "Permiso", "item_placeholder": "Ej: Acceso al equipo vía consola e interfaz web", "add_label": "+ Agregar permiso", "default": ["Acceso al equipo vía consola e interfaz web"], "section": "1. Equipos y Recursos" },
-                                         { "key": "VENTANA_FECHA", "label": "Ventana de mantenimiento: fecha", "type": "date_custom", "default": "", "required": true, "section": "Ventana de mantenimiento" },
-                                         { "key": "VENTANA_DURACION", "label": "Ventana de mantenimiento: duración", "type": "text", "placeholder": "Ej: 2 horas", "default": "", "required": true, "section": "Ventana de mantenimiento" },
-                                         { "key": "PLANIFICACION_LISTA", "label": "Planificación previa", "type": "list", "min_items": 1, "item_label": "Ítem", "multiline": true, "item_placeholder": "Ej: Realizar backup de la configuración de todos los equipos.", "add_label": "+ Agregar ítem de planificación", "default": [], "help": "Agregue uno a uno los puntos a revisar antes de la intervención.", "section": "2. Planificación previa" },
-                                         { "key": "PROC_NOTA", "label": "Nota del procedimiento (opcional)", "type": "textarea", "placeholder": "Si se deja vacío, el documento pasa directo a Paso a paso.", "default": "", "section": "3. Procedimiento" },
-                                         { "key": "PASOS_INTRO", "label": "Texto introductorio del paso a paso (opcional)", "type": "textarea", "placeholder": "Ej: Se deberá iniciar desde el equipo secundario...", "default": "", "section": "3. Procedimiento" },
-                                         { "key": "PASOS_LISTA", "label": "Paso a paso", "type": "list", "min_items": 1, "item_label": "Paso", "multiline": true, "sortable": true, "item_placeholder": "Describa el paso", "add_label": "+ Agregar paso", "default": [], "section": "3. Procedimiento" },
-                                         { "key": "PASOS_CIERRE", "label": "Texto de cierre del procedimiento (opcional)", "type": "textarea", "placeholder": "Información adicional para aclarar el procedimiento.", "default": "", "section": "3. Procedimiento" },
-                                         { "key": "POST_TEXTO", "label": "Acciones posteriores (opcional)", "type": "textarea", "placeholder": "Si se deja vacío, la sección no aparece en el documento.", "default": "", "section": "Acciones posteriores" },
-                                         { "key": "VALIDACION_TEXTO", "label": "Texto de validación (opcional)", "type": "textarea", "placeholder": "Ej: Una vez finalizado el procedimiento se deberá validar:", "default": "", "section": "Validación" },
-                                         { "key": "VALIDACION_LISTA", "label": "Pasos de validación", "type": "list", "min_items": 1, "item_label": "Paso", "multiline": true, "sortable": true, "item_placeholder": "Ej: Validar el correcto funcionamiento de conexiones SSH y GUI", "add_label": "+ Agregar paso de validación", "default": [], "section": "Validación" },
-                                         { "key": "ROLLBACK_TEXTO", "label": "Texto de rollback", "type": "textarea", "placeholder": "Ej: En caso de requerir un rollback se deberá:", "default": "", "section": "4. Rollback" },
-                                         { "key": "ROLLBACK_LISTA", "label": "Pasos de rollback (opcional)", "type": "list", "min_items": 0, "item_label": "Paso", "multiline": true, "sortable": true, "item_placeholder": "Describa el paso de rollback", "add_label": "+ Agregar paso de rollback", "default": [], "section": "4. Rollback" },
-                                         { "key": "ROLLBACK_NOTA", "label": "Nota de rollback (opcional)", "type": "textarea", "default": "", "section": "4. Rollback" }
+                                         {
+                                             "key":  "CLIENTE",
+                                             "label":  "Cliente",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: EMPRESA DEMO S.A.",
+                                             "default":  "",
+                                             "required":  true,
+                                             "section":  "Portada"
+                                         },
+                                         {
+                                             "key":  "CASO",
+                                             "label":  "Caso",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: Migración de reglas de firewall",
+                                             "default":  "",
+                                             "required":  true,
+                                             "section":  "Portada"
+                                         },
+                                         {
+                                             "key":  "ACTIVIDAD",
+                                             "label":  "Actividad",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: Cambio de configuración en equipos perimetrales",
+                                             "default":  "",
+                                             "required":  true,
+                                             "section":  "Portada"
+                                         },
+                                         {
+                                             "key":  "FECHA",
+                                             "label":  "Fecha",
+                                             "type":  "date_custom",
+                                             "default":  "",
+                                             "required":  true,
+                                             "help":  "Se completa con la fecha de hoy; haz clic para elegir otra en el calendario",
+                                             "section":  "Portada"
+                                         },
+                                         {
+                                             "key":  "PROPOSITO",
+                                             "label":  "Propósito",
+                                             "type":  "textarea",
+                                             "placeholder":  "Ej: El propósito de este MOP es detallar el procedimiento para...",
+                                             "default":  "",
+                                             "required":  true,
+                                             "section":  "Introducción"
+                                         },
+                                         {
+                                             "key":  "UBICACION",
+                                             "label":  "Ubicación",
+                                             "type":  "text",
+                                             "default":  "Las actividades serán realizadas en los equipos de forma remota.",
+                                             "required":  true,
+                                             "section":  "Introducción"
+                                         },
+                                         {
+                                             "key":  "EQUIPOS_LISTA",
+                                             "label":  "Equipo requerido",
+                                             "type":  "list",
+                                             "min_items":  1,
+                                             "item_label":  "Equipo",
+                                             "item_placeholder":  "Nombre del equipo (Ej: FW-DEMO-01)",
+                                             "add_label":  "+ Agregar equipo",
+                                             "default":  [
+
+                                                         ],
+                                             "required":  true,
+                                             "section":  "1. Equipos y Recursos"
+                                         },
+                                         {
+                                             "key":  "PERMISOS_LISTA",
+                                             "label":  "Permisos requeridos",
+                                             "type":  "list",
+                                             "min_items":  1,
+                                             "item_label":  "Permiso",
+                                             "item_placeholder":  "Ej: Acceso al equipo vía consola e interfaz web",
+                                             "add_label":  "+ Agregar permiso",
+                                             "default":  [
+                                                             "Acceso al equipo vía consola e interfaz web"
+                                                         ],
+                                             "section":  "1. Equipos y Recursos"
+                                         },
+                                         {
+                                             "key":  "VENTANA_FECHA",
+                                             "label":  "Ventana de mantenimiento: fecha",
+                                             "type":  "date_custom",
+                                             "default":  "",
+                                             "required":  true,
+                                             "section":  "Ventana de mantenimiento"
+                                         },
+                                         {
+                                             "key":  "VENTANA_DURACION",
+                                             "label":  "Ventana de mantenimiento: duración",
+                                             "type":  "text",
+                                             "placeholder":  "Ej: 2 horas",
+                                             "default":  "",
+                                             "required":  true,
+                                             "section":  "Ventana de mantenimiento"
+                                         },
+                                         {
+                                             "key":  "PLANIFICACION_LISTA",
+                                             "label":  "Planificación previa",
+                                             "type":  "list",
+                                             "min_items":  1,
+                                             "item_label":  "Ítem",
+                                             "multiline":  true,
+                                             "item_placeholder":  "Ej: Realizar backup de la configuración de todos los equipos.",
+                                             "add_label":  "+ Agregar ítem de planificación",
+                                             "default":  [
+
+                                                         ],
+                                             "help":  "Agregue uno a uno los puntos a revisar antes de la intervención.",
+                                             "section":  "2. Planificación previa"
+                                         },
+                                         {
+                                             "key":  "PROC_NOTA",
+                                             "label":  "Nota del procedimiento (opcional)",
+                                             "type":  "textarea",
+                                             "placeholder":  "Si se deja vacío, el documento pasa directo a Paso a paso.",
+                                             "default":  "",
+                                             "section":  "3. Procedimiento"
+                                         },
+                                         {
+                                             "key":  "PASOS_INTRO",
+                                             "label":  "Texto introductorio del paso a paso (opcional)",
+                                             "type":  "textarea",
+                                             "placeholder":  "Ej: Se deberá iniciar desde el equipo secundario...",
+                                             "default":  "",
+                                             "section":  "3. Procedimiento"
+                                         },
+                                         {
+                                             "key":  "PASOS_LISTA",
+                                             "label":  "Paso a paso",
+                                             "type":  "list",
+                                             "min_items":  1,
+                                             "item_label":  "Paso",
+                                             "multiline":  true,
+                                             "sortable":  true,
+                                             "item_placeholder":  "Describa el paso",
+                                             "add_label":  "+ Agregar paso",
+                                             "default":  [
+
+                                                         ],
+                                             "section":  "3. Procedimiento"
+                                         },
+                                         {
+                                             "key":  "PASOS_CIERRE",
+                                             "label":  "Texto de cierre del procedimiento (opcional)",
+                                             "type":  "textarea",
+                                             "placeholder":  "Información adicional para aclarar el procedimiento.",
+                                             "default":  "",
+                                             "section":  "3. Procedimiento"
+                                         },
+                                         {
+                                             "key":  "POST_TEXTO",
+                                             "label":  "Acciones posteriores (opcional)",
+                                             "type":  "textarea",
+                                             "placeholder":  "Si se deja vacío, la sección no aparece en el documento.",
+                                             "default":  "",
+                                             "section":  "Acciones posteriores"
+                                         },
+                                         {
+                                             "key":  "VALIDACION_TEXTO",
+                                             "label":  "Texto de validación (opcional)",
+                                             "type":  "textarea",
+                                             "placeholder":  "Ej: Una vez finalizado el procedimiento se deberá validar:",
+                                             "default":  "",
+                                             "section":  "Validación"
+                                         },
+                                         {
+                                             "key":  "VALIDACION_LISTA",
+                                             "label":  "Pasos de validación",
+                                             "type":  "list",
+                                             "min_items":  1,
+                                             "item_label":  "Paso",
+                                             "multiline":  true,
+                                             "sortable":  true,
+                                             "item_placeholder":  "Ej: Validar el correcto funcionamiento de conexiones SSH y GUI",
+                                             "add_label":  "+ Agregar paso de validación",
+                                             "default":  [
+
+                                                         ],
+                                             "section":  "Validación"
+                                         },
+                                         {
+                                             "key":  "ROLLBACK_TEXTO",
+                                             "label":  "Texto de rollback",
+                                             "type":  "textarea",
+                                             "placeholder":  "Ej: En caso de requerir un rollback se deberá:",
+                                             "default":  "",
+                                             "section":  "4. Rollback"
+                                         },
+                                         {
+                                             "key":  "ROLLBACK_LISTA",
+                                             "label":  "Pasos de rollback (opcional)",
+                                             "type":  "list",
+                                             "min_items":  0,
+                                             "item_label":  "Paso",
+                                             "multiline":  true,
+                                             "sortable":  true,
+                                             "item_placeholder":  "Describa el paso de rollback",
+                                             "add_label":  "+ Agregar paso de rollback",
+                                             "default":  [
+
+                                                         ],
+                                             "section":  "4. Rollback"
+                                         },
+                                         {
+                                             "key":  "ROLLBACK_NOTA",
+                                             "label":  "Nota de rollback (opcional)",
+                                             "type":  "textarea",
+                                             "default":  "",
+                                             "section":  "4. Rollback"
+                                         }
                                      ]
                       },
                       {

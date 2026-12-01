@@ -10,9 +10,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     fonts-liberation \
     fonts-liberation2 \
     fonts-dejavu \
+    fonts-crosextra-carlito \
+    fonts-crosextra-caladea \
     fontconfig \
     && rm -rf /var/lib/apt/lists/* \
     && fc-cache -f -v
+
+COPY fonts/99-hynet-fuentes.conf /etc/fonts/conf.d/99-hynet-fuentes.conf
+RUN fc-cache -f
 
 WORKDIR /app
 

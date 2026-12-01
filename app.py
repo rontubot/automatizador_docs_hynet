@@ -28,7 +28,7 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 app = FastAPI(
     title="Hynet - Automatizador de Documentos",
     description="Sistema de generación automatizada de MOPs y documentos técnicos en Word y PDF",
-    version="1.0.0",
+    version="1.1.0",
     docs_url=None,
     redoc_url=None,
     openapi_url=None,

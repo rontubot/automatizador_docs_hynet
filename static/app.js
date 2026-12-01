@@ -174,7 +174,7 @@ function clearSelection() {
 let currentGroup = null;
 const GROUP_ORDER = ["MOP", "HLD", "LLD", "FichaProveedor", "Handover"];
 const GROUP_INFO = {
-  MOP: { label: "MOP", desc: "MOPs de upgrade BIG-IP F5 (Standalone, HA) y MOP personalizado para cualquier actividad." },
+  MOP: { label: "MOP", desc: "MOPs de upgrade BIG-IP F5 (HA, Standalone, rSeries) y MOP personalizado para cualquier actividad." },
   HLD: { label: "HLD", desc: "" },
   LLD: { label: "LLD", desc: "" },
   Handover: { label: "Handover", desc: "Traspaso de proyectos de Implementación a Soporte." },

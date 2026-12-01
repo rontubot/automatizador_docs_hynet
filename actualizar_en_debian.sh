@@ -65,6 +65,16 @@ else
 fi
 
 echo "[INFO] Reiniciando servicio ${SERVICE_NAME}..."
+# Fuentes métricamente compatibles con Word (Calibri/Calibri Light -> Carlito) para los PDF
+if ! fc-list | grep -qi carlito; then
+  echo "[INFO] Instalando fuentes Carlito/Caladea..."
+  apt-get update -y >/dev/null 2>&1 || true
+  apt-get install -y fonts-crosextra-carlito fonts-crosextra-caladea >/dev/null 2>&1 || echo "[WARN] No se pudieron instalar las fuentes Carlito/Caladea."
+fi
+if [ -f "${APP_DIR}/fonts/99-hynet-fuentes.conf" ]; then
+  cp "${APP_DIR}/fonts/99-hynet-fuentes.conf" /etc/fonts/conf.d/99-hynet-fuentes.conf
+  fc-cache -f >/dev/null 2>&1 || true
+fi
 systemctl daemon-reload
 systemctl restart "${SERVICE_NAME}"
 

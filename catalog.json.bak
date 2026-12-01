@@ -48,7 +48,7 @@
                                              "section":  "Portada"
                                          },
                                          {
-                                             "help":  "Con '1 equipo por ventana' se generan 2 MOPs: Ventana 1 (equipo Standby + conmutación) y Ventana 2 (segundo equipo + acciones post-upgrade).",
+                                             "help":  "Con \u00271 equipo por ventana\u0027 se generan 2 MOPs: Ventana 1 (equipo Standby + conmutación) y Ventana 2 (segundo equipo + acciones post-upgrade).",
                                              "required":  true,
                                              "key":  "MODO_VENTANA",
                                              "type":  "select",
@@ -94,6 +94,13 @@
                                              "default":  ""
                                          },
                                          {
+                                             "default":  false,
+                                             "label":  "El equipo tiene APM",
+                                             "section":  "Plataforma y opciones",
+                                             "type":  "checkbox",
+                                             "key":  "APM"
+                                         },
+                                         {
                                              "key":  "VERSION_ACTUAL",
                                              "label":  "Versión actual",
                                              "type":  "text",
@@ -110,7 +117,7 @@
                                              "placeholder":  "Ej: X.Y.Z",
                                              "default":  "",
                                              "required":  true,
-                                             "help":  "Versión de software a la que se actualizarán los equipos (aparece en el Procedimiento: 'Subir la ISO de la versión de software ... base').",
+                                             "help":  "Versión de software a la que se actualizarán los equipos (aparece en el Procedimiento: \u0027Subir la ISO de la versión de software ... base\u0027).",
                                              "section":  "Versiones"
                                          },
                                          {
@@ -143,6 +150,35 @@
                                                          ],
                                              "required":  true,
                                              "help":  "Al ser Alta Disponibilidad (HA), se requieren como mínimo 2 equipos. Puedes agregar todos los nodos adicionales que necesites.",
+                                             "section":  "1. Equipos y Recursos",
+                                             "show_if":  "MODO_VENTANA!=1 equipo por ventana"
+                                         },
+                                         {
+                                             "key":  "EQUIPOS_V1",
+                                             "label":  "Equipos de la Ventana 1",
+                                             "type":  "list",
+                                             "min_items":  1,
+                                             "item_placeholder":  "Nombre del equipo (Ej: EQUIPO-DEMO-01)",
+                                             "default":  [
+
+                                                         ],
+                                             "required":  true,
+                                             "show_if":  "MODO_VENTANA=1 equipo por ventana",
+                                             "help":  "Equipos que se actualizarán en esta ventana.",
+                                             "section":  "1. Equipos y Recursos"
+                                         },
+                                         {
+                                             "key":  "EQUIPOS_V2",
+                                             "label":  "Equipos de la Ventana 2",
+                                             "type":  "list",
+                                             "min_items":  1,
+                                             "item_placeholder":  "Nombre del equipo (Ej: EQUIPO-DEMO-01)",
+                                             "default":  [
+
+                                                         ],
+                                             "required":  true,
+                                             "show_if":  "MODO_VENTANA=1 equipo por ventana",
+                                             "help":  "Equipos que se actualizarán en esta ventana.",
                                              "section":  "1. Equipos y Recursos"
                                          },
                                          {
@@ -192,12 +228,16 @@
                                                                                                "set":  {
                                                                                                            "SHOW_CONMUT":  "SI",
                                                                                                            "IS_V1":  "SI"
-                                                                                                       }
+                                                                                                       },
+                                                                                               "copy":  {
+                                                                                                            "EQUIPOS_LISTA":  "EQUIPOS_V1"
+                                                                                                        }
                                                                                            },
                                                                                            {
                                                                                                "suffix":  " - Ventana 2",
                                                                                                "copy":  {
-                                                                                                            "VENTANA_FECHA":  "VENTANA2_FECHA"
+                                                                                                            "VENTANA_FECHA":  "VENTANA2_FECHA",
+                                                                                                            "EQUIPOS_LISTA":  "EQUIPOS_V2"
                                                                                                         },
                                                                                                "set":  {
                                                                                                            "SHOW_POST":  "SI",
@@ -256,6 +296,19 @@
                                              "section":  "Portada"
                                          },
                                          {
+                                             "key":  "MODO_VENTANA",
+                                             "label":  "Modalidad de ventana",
+                                             "type":  "select",
+                                             "options":  [
+                                                             "Todos en 1 ventana",
+                                                             "Equipos en 2 ventanas"
+                                                         ],
+                                             "default":  "Todos en 1 ventana",
+                                             "required":  true,
+                                             "section":  "Plataforma y opciones",
+                                             "help":  "Con \u0027Equipos en 2 ventanas\u0027 se generan 2 MOPs y se pregunta qué equipos van en cada ventana."
+                                         },
+                                         {
                                              "help":  "Adapta la terminología del procedimiento (vCMP Guest, Tenant, F5 VE, iSeries, VIPRION).",
                                              "required":  true,
                                              "key":  "PLATAFORMA",
@@ -312,7 +365,7 @@
                                              "placeholder":  "Ej: X.Y.Z",
                                              "default":  "",
                                              "required":  true,
-                                             "help":  "Versión a la que se actualizarán los vCMP Guests (aparece en el Procedimiento: 'Subir la ISO de la versión de software ... base').",
+                                             "help":  "Versión a la que se actualizarán los vCMP Guests (aparece en el Procedimiento: \u0027Subir la ISO de la versión de software ... base\u0027).",
                                              "section":  "Versiones"
                                          },
                                          {
@@ -345,6 +398,35 @@
                                                          ],
                                              "required":  true,
                                              "help":  "Agrega todos los equipos que se actualizarán.",
+                                             "section":  "1. Equipos y Recursos",
+                                             "show_if":  "MODO_VENTANA!=Equipos en 2 ventanas"
+                                         },
+                                         {
+                                             "key":  "EQUIPOS_V1",
+                                             "label":  "Equipos de la Ventana 1",
+                                             "type":  "list",
+                                             "min_items":  1,
+                                             "item_placeholder":  "Nombre del equipo (Ej: EQUIPO-DEMO-01)",
+                                             "default":  [
+
+                                                         ],
+                                             "required":  true,
+                                             "show_if":  "MODO_VENTANA=Equipos en 2 ventanas",
+                                             "help":  "Equipos que se actualizarán en esta ventana.",
+                                             "section":  "1. Equipos y Recursos"
+                                         },
+                                         {
+                                             "key":  "EQUIPOS_V2",
+                                             "label":  "Equipos de la Ventana 2",
+                                             "type":  "list",
+                                             "min_items":  1,
+                                             "item_placeholder":  "Nombre del equipo (Ej: EQUIPO-DEMO-01)",
+                                             "default":  [
+
+                                                         ],
+                                             "required":  true,
+                                             "show_if":  "MODO_VENTANA=Equipos en 2 ventanas",
+                                             "help":  "Equipos que se actualizarán en esta ventana.",
                                              "section":  "1. Equipos y Recursos"
                                          },
                                          {
@@ -357,6 +439,16 @@
                                          },
                                          {
                                              "default":  "",
+                                             "label":  "Ventana de mantenimiento 2: fecha",
+                                             "section":  "Ventana de mantenimiento",
+                                             "type":  "date_custom",
+                                             "key":  "VENTANA2_FECHA",
+                                             "show_if":  "MODO_VENTANA=Equipos en 2 ventanas",
+                                             "required_if":  "MODO_VENTANA=Equipos en 2 ventanas",
+                                             "help":  "Fecha de la segunda ventana (se usa en el MOP - Ventana 2)."
+                                         },
+                                         {
+                                             "default":  "",
                                              "label":  "Ventana de mantenimiento: duración",
                                              "section":  "Ventana de mantenimiento",
                                              "required":  true,
@@ -364,6 +456,74 @@
                                              "key":  "VENTANA_DURACION",
                                              "placeholder":  "Ej: 4 horas (22:00 a 02:00)"
                                          }
+                                     ],
+                          "variants_by":  {
+                                              "field":  "MODO_VENTANA",
+                                              "options":  {
+                                                              "Todos en 1 ventana":  [
+                                                                                         {
+                                                                                             "suffix":  "",
+                                                                                             "set":  {
+
+                                                                                                     }
+                                                                                         }
+                                                                                     ],
+                                                              "Equipos en 2 ventanas":  [
+                                                                                            {
+                                                                                                "suffix":  " - Ventana 1",
+                                                                                                "set":  {
+
+                                                                                                        },
+                                                                                                "copy":  {
+                                                                                                             "EQUIPOS_LISTA":  "EQUIPOS_V1"
+                                                                                                         }
+                                                                                            },
+                                                                                            {
+                                                                                                "suffix":  " - Ventana 2",
+                                                                                                "set":  {
+
+                                                                                                        },
+                                                                                                "copy":  {
+                                                                                                             "VENTANA_FECHA":  "VENTANA2_FECHA",
+                                                                                                             "EQUIPOS_LISTA":  "EQUIPOS_V2"
+                                                                                                         }
+                                                                                            }
+                                                                                        ]
+                                                          }
+                                          }
+                      },
+                      {
+                          "id":  "mop_personalizado",
+                          "group":  "MOP",
+                          "category":  "MOP personalizado",
+                          "name":  "MOP personalizado",
+                          "description":  "Arme un MOP completo para cualquier actividad: planificación, procedimiento paso a paso, acciones posteriores, validación y rollback. Portada, disclaimer y línea gráfica Hynet se mantienen.",
+                          "template_file":  "mop_personalizado.docx",
+                          "output_prefix":  "MOP_PERSONALIZADO",
+                          "friendly_name_template":  "MOP - {CLIENTE} {CASO}",
+                          "active":  true,
+                          "fields":  [
+                                         { "key": "CLIENTE", "label": "Cliente", "type": "text", "placeholder": "Ej: EMPRESA DEMO S.A.", "default": "", "required": true, "section": "Portada" },
+                                         { "key": "CASO", "label": "Caso", "type": "text", "placeholder": "Ej: Migración de reglas de firewall", "default": "", "required": true, "section": "Portada" },
+                                         { "key": "ACTIVIDAD", "label": "Actividad", "type": "text", "placeholder": "Ej: Cambio de configuración en equipos perimetrales", "default": "", "required": true, "section": "Portada" },
+                                         { "key": "FECHA", "label": "Fecha", "type": "date_custom", "default": "", "required": true, "help": "Se completa con la fecha de hoy; haz clic para elegir otra en el calendario", "section": "Portada" },
+                                         { "key": "PROPOSITO", "label": "Propósito", "type": "textarea", "placeholder": "Ej: El propósito de este MOP es detallar el procedimiento para...", "default": "", "required": true, "section": "Introducción" },
+                                         { "key": "UBICACION", "label": "Ubicación", "type": "text", "default": "Las actividades serán realizadas en los equipos de forma remota.", "required": true, "section": "Introducción" },
+                                         { "key": "EQUIPOS_LISTA", "label": "Equipo requerido", "type": "list", "min_items": 1, "item_label": "Equipo", "item_placeholder": "Nombre del equipo (Ej: FW-DEMO-01)", "add_label": "+ Agregar equipo", "default": [], "required": true, "section": "1. Equipos y Recursos" },
+                                         { "key": "PERMISOS_LISTA", "label": "Permisos requeridos", "type": "list", "min_items": 1, "item_label": "Permiso", "item_placeholder": "Ej: Acceso al equipo vía consola e interfaz web", "add_label": "+ Agregar permiso", "default": ["Acceso al equipo vía consola e interfaz web"], "section": "1. Equipos y Recursos" },
+                                         { "key": "VENTANA_FECHA", "label": "Ventana de mantenimiento: fecha", "type": "date_custom", "default": "", "required": true, "section": "Ventana de mantenimiento" },
+                                         { "key": "VENTANA_DURACION", "label": "Ventana de mantenimiento: duración", "type": "text", "placeholder": "Ej: 2 horas", "default": "", "required": true, "section": "Ventana de mantenimiento" },
+                                         { "key": "PLANIFICACION_LISTA", "label": "Planificación previa", "type": "list", "min_items": 1, "item_label": "Ítem", "multiline": true, "item_placeholder": "Ej: Realizar backup de la configuración de todos los equipos.", "add_label": "+ Agregar ítem de planificación", "default": [], "help": "Agregue uno a uno los puntos a revisar antes de la intervención.", "section": "2. Planificación previa" },
+                                         { "key": "PROC_NOTA", "label": "Nota del procedimiento (opcional)", "type": "textarea", "placeholder": "Si se deja vacío, el documento pasa directo a Paso a paso.", "default": "", "section": "3. Procedimiento" },
+                                         { "key": "PASOS_INTRO", "label": "Texto introductorio del paso a paso (opcional)", "type": "textarea", "placeholder": "Ej: Se deberá iniciar desde el equipo secundario...", "default": "", "section": "3. Procedimiento" },
+                                         { "key": "PASOS_LISTA", "label": "Paso a paso", "type": "list", "min_items": 1, "item_label": "Paso", "multiline": true, "sortable": true, "item_placeholder": "Describa el paso", "add_label": "+ Agregar paso", "default": [], "section": "3. Procedimiento" },
+                                         { "key": "PASOS_CIERRE", "label": "Texto de cierre del procedimiento (opcional)", "type": "textarea", "placeholder": "Información adicional para aclarar el procedimiento.", "default": "", "section": "3. Procedimiento" },
+                                         { "key": "POST_TEXTO", "label": "Acciones posteriores (opcional)", "type": "textarea", "placeholder": "Si se deja vacío, la sección no aparece en el documento.", "default": "", "section": "Acciones posteriores" },
+                                         { "key": "VALIDACION_TEXTO", "label": "Texto de validación (opcional)", "type": "textarea", "placeholder": "Ej: Una vez finalizado el procedimiento se deberá validar:", "default": "", "section": "Validación" },
+                                         { "key": "VALIDACION_LISTA", "label": "Pasos de validación", "type": "list", "min_items": 1, "item_label": "Paso", "multiline": true, "sortable": true, "item_placeholder": "Ej: Validar el correcto funcionamiento de conexiones SSH y GUI", "add_label": "+ Agregar paso de validación", "default": [], "section": "Validación" },
+                                         { "key": "ROLLBACK_TEXTO", "label": "Texto de rollback", "type": "textarea", "placeholder": "Ej: En caso de requerir un rollback se deberá:", "default": "", "section": "4. Rollback" },
+                                         { "key": "ROLLBACK_LISTA", "label": "Pasos de rollback (opcional)", "type": "list", "min_items": 0, "item_label": "Paso", "multiline": true, "sortable": true, "item_placeholder": "Describa el paso de rollback", "add_label": "+ Agregar paso de rollback", "default": [], "section": "4. Rollback" },
+                                         { "key": "ROLLBACK_NOTA", "label": "Nota de rollback (opcional)", "type": "textarea", "default": "", "section": "4. Rollback" }
                                      ]
                       },
                       {

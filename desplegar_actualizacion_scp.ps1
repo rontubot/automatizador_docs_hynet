@@ -109,7 +109,7 @@ try {
         "README_PROXMOX_DEBIAN.md",
         "README_LOGIN.md"
     )
-    $IncludeFolders = @("static", "templates")
+    $IncludeFolders = @("static", "templates", "fonts")
     $TextExtensions = @(".py", ".sh", ".json", ".txt", ".md", ".html", ".css", ".js", ".yml", ".yaml")
 
     $LocalManifest = @{} # relPath -> sha256

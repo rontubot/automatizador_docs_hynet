@@ -33,6 +33,8 @@ apt-get install -y \
   fonts-liberation \
   fonts-liberation2 \
   fonts-dejavu \
+  fonts-crosextra-carlito \
+  fonts-crosextra-caladea \
   fontconfig \
   ca-certificates \
   curl
@@ -42,6 +44,9 @@ if apt-cache show ttf-mscorefonts-installer >/dev/null 2>&1; then
   echo "ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true" | debconf-set-selections
   apt-get install -y ttf-mscorefonts-installer || true
 fi
+# Equivalencias de fuentes (Calibri/Calibri Light -> Carlito) para PDFs iguales a Word
+SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -f "${SRC_DIR}/fonts/99-hynet-fuentes.conf" ]; then cp "${SRC_DIR}/fonts/99-hynet-fuentes.conf" /etc/fonts/conf.d/; fi
 fc-cache -f -v >/dev/null 2>&1 || true
 
 echo "[2/5] Copiando archivos del sistema en ${APP_DIR}..."
